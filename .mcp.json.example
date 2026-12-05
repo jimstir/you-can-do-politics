@@ -1,0 +1,27 @@
+{
+  "mcpServers": {
+    "github": {
+      "command": "docker",
+      "args": [
+        "run",
+        "-i",
+        "--rm",
+        "-e",
+        "GITHUB_PERSONAL_ACCESS_TOKEN",
+        "ghcr.io/github/github-mcp-server",
+        "--read-only",
+        "--toolsets",
+        "repos,issues,pull_requests"
+      ],
+      "env": {
+        "GITHUB_PERSONAL_ACCESS_TOKEN": "${GITHUB_MCP_READONLY_PAT}"
+      },
+      "description": "Official GitHub MCP server (or use HTTP https://api.githubcopilot.com/mcp/ on OAuth-capable hosts) locked to --read-only."
+    },
+    "fetch-docs": {
+      "command": "uvx",
+      "args": ["mcp-server-fetch"],
+      "description": "Official MCP Python reference fetch server (built-in private-IP SSRF protection) for reading Solana, Anchor, SPL Token-2022, Codama, LiteSVM, and Trident docs. Never pass keypairs."
+    }
+  }
+}
