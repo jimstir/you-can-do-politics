@@ -24,10 +24,8 @@ next-env.d.ts
 
 # Environment variables
 .env
-.env*.local
-.env.development
-.env.production
-.env.test
+.env.*
+!.env.example
 
 # Solana / Rust / Anchor smart contracts
 target/

@@ -1,0 +1,68 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model UserAccount {
+  id                              String   @id @default(cuid())
+  walletAddress                   String   @unique
+  walletProvider                  String   // "metamask" | "phantom"
+  preferredCountries              String[] @default([])
+  preferredRegions                String[] @default([])
+  preferredCategories             String[] @default([])
+  hasActiveSubscription           Boolean  @default(false)
+  enableMarketCreationSuggestions Boolean  @default(false) // auto-true on subscription; opt-in for non-subscribers
+  chatgptOAuthToken               String?  @unique
+  createdAt                       DateTime @default(now())
+  updatedAt                       DateTime @updatedAt
+  createdMarkets                  Market[] @relation("MarketCreator")
+}
+
+model PoliticalEvent {
+  id          String   @id @default(cuid())
+  name        String
+  summary     String
+  eventDate   DateTime?
+  countries   String[] @default([])
+  regions     String[] @default([])
+  markets     Market[]
+  createdAt   DateTime @default(now())
+}
+
+model Market {
+  id                     String          @id @default(cuid())
+  platformMarketId       String          @unique
+  slug                   String          @unique
+  title                  String
+  description            String
+  status                 String          @default("DRAFT") // DRAFT|OPEN|PROPOSED|DISPUTED|RESOLVED|SETTLED
+  creatorUserId          String
+  creator                UserAccount     @relation("MarketCreator", fields: [creatorUserId], references: [id])
+  creatorWallet          String
+  resolverWallet         String?
+  pmAmmPoolAddress       String?
+  oracleRequestAddress   String?
+  poolVariant            String          @default("STATIC") // STATIC|DYNAMIC
+  creatorFeeBps          Int             @default(200)
+  resolverFeeShareBps    Int             @default(0)
+  yesCondition           String
+  noCondition            String
+  noResolutionType       String          // MUTUALLY_EXCLUSIVE|PREMISE_TERMINATION|OPPOSING_COMMITMENT|MILESTONE|END_DATE
+  resolutionCriteria     String
+  acceptedEvidenceTypes  String[]        @default([])
+  minimumProofStandard   String
+  invalidRules           String
+  criteriaHashHex        String          // SHA-256 of canonical public JSON (excludes internal tags)
+  proposalCid            String?
+  disputeCid             String?
+  // Internal platform tagging (excluded from copyable public JSON per REQ-API-02)
+  politicalEventId       String?
+  politicalEvent         PoliticalEvent? @relation(fields: [politicalEventId], references: [id])
+  internalTagsJson       Json?
+  createdAt              DateTime        @default(now())
+  openedAt               DateTime?
+}

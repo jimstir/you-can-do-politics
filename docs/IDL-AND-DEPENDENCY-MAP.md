@@ -19,3 +19,5 @@
 | *e.g. `VaultState`* | `#[account]` | `[b"vault", mint, creator]` | `REQ-PDA-01` | — | `fetchVaultState` | `VaultCard.tsx` + Modal Stage 1 |
 | *e.g. `deposit`* | `instruction` | — | `REQ-FLOW1-01..03` | — | `getDepositInstructionAsync` | `DepositVaultModal.tsx` (Stage 2) |
 | *e.g. `DepositedEvent`* | `#[event]` | — | `REQ-FLOW1-03` | `indexer/heliusWebhook.ts` | `decodeDepositedEvent` | `VaultCard.tsx` |
+
+| `ycdp_oracle` | `propose_outcome` / `dispute_outcome` | `apps/web/src/app/api/resolver/prepare-proposal/route.ts`, `prepare-dispute/route.ts` | `SPEC-003 §1.3` (`REQ-RES-02`) |

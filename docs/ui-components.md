@@ -50,3 +50,10 @@
 - **No Summary Hubs**: Never prepend multi-box KPI ribbons above card grids; aggregate counts belong only in compact header badges or dedicated analytics tabs.
 - **Authentic Empty States**: Render `<EmptyStateCard />` when on-chain queries return 0 items—never inject demo cards.
 - **TypeScript Build Safety**: Always verify via `npx tsc --noEmit`; never run `next build` while `next dev` is active.
+
+### 2026-12-07 — Stage 5 (`US-0.3`, `US-2.3`) Accepted UI Decisions
+- **No AI Chat UI on Web Platform (`REQ-UI-01`)**: Chat lives exclusively in the ChatGPT Politics Portal MCP App (`apps/web/src/app/api/mcp/route.ts`).
+- **Top Header + Clickable Card Grid (`REQ-UI-02`)**: `MarketGrid.tsx` renders Title, Count Badge, Search, Refresh, and Primary CTA with zero Summary Hub banners above the grid; live 0-item responses render `<EmptyStateCard />`.
+- **Wallet Scope (`REQ-UI-03`)**: `WalletBar.tsx` supports **MetaMask** and **Phantom** on Solana.
+- **Two-Stage Modal & Copyable JSON (`REQ-UI-05`, `REQ-API-04`)**: `MarketActionModal.tsx` runs Stage-1 `owner == PROGRAM_ID` + 8-byte discriminator verification before unlocking Stage 2 execution and exposes one-click **Copy Public JSON** (no bulk download).
+- **Subscriber-Only Allowance Controls & Dedicated Resolver Modal (2026-12-07)**: `Predict YES / NO (Sub Allowance)` buttons MUST only render when `hasTradeAllowanceSub === true`. All resolver metadata, IPFS CID evidence submission, and Copy Public JSON MUST live in a dedicated `ResolverInfoModal.tsx` opened via a `Resolver Info` button inside `MarketActionModal.tsx`.
