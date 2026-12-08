@@ -67,10 +67,16 @@ export function MarketGrid() {
         draftId: `draft_${Date.now()}`,
         userId: "guest",
         title: prefill,
-        yesCondition: "Official primary documentation confirms event occurrence.",
-        noCondition: "Official primary documentation confirms opposing outcome or milestone expiry.",
+        yesCondition:
+          params.get("yes") ||
+          "Official primary documentation confirms event occurrence.",
+        noCondition:
+          params.get("no") ||
+          "Official primary documentation confirms opposing outcome or milestone expiry.",
         noResolutionType: "MILESTONE",
-        expectedEvidencePath: "Official government record, regulatory filing, or verified reporting.",
+        expectedEvidencePath:
+          params.get("evidence") ||
+          "Official government record, regulatory filing, or verified reporting.",
         createdAt: new Date().toISOString(),
       });
     }
