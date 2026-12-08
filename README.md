@@ -20,6 +20,18 @@ Most prediction markets suffer from three structural bottlenecks:
 
 ---
 
+## Live Deployment & ChatGPT MCP Setup
+
+- **Live Web Platform**: https://you-can-do-politics-3h84ui8ed-jimmy-a-proj.vercel.app/markets
+- **ChatGPT MCP Server URL**: `https://you-can-do-politics-3h84ui8ed-jimmy-a-proj.vercel.app/api/mcp`
+
+### Connecting the Politics Portal in ChatGPT
+1. Open ChatGPT → **Settings → Apps / Connectors → Add custom MCP server**.
+2. Set **Server URL** to `https://you-can-do-politics-3h84ui8ed-jimmy-a-proj.vercel.app/api/mcp` (Authentication: None).
+3. Ask any political or current-events question (e.g., *"What is the current status of Haiti's 2027 elections?"*) to see matching live markets and one-click `Explore →` links to the Web Platform.
+
+---
+
 ## Live Solana Devnet Programs
 
 | Program | Devnet Program ID | Explorer |
