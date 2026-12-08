@@ -1,9 +1,6 @@
 "use client";
 
-import { Buffer } from "buffer";
-
-export const DEVNET_RPC_URL =
-  process.env.NEXT_PUBLIC_SOLANA_RPC_URL ?? "https://api.devnet.solana.com";
+import { VersionedTransaction } from "@solana/web3.js";
 
 export const YCDP_PLATFORM_PROGRAM_ID_STR =
   process.env.NEXT_PUBLIC_YCDP_PLATFORM_PROGRAM_ID ??
@@ -17,16 +14,9 @@ interface PhantomProvider {
   isPhantom?: boolean;
   publicKey?: { toBase58(): string };
   connect: () => Promise<{ publicKey: { toBase58(): string } }>;
-  signAndSendTransaction: (tx: unknown) => Promise<{ signature: string }>;
-}
-
-function ensureBufferGlobal() {
-  if (typeof globalThis !== "undefined") {
-    (globalThis as unknown as { Buffer: typeof Buffer }).Buffer = Buffer;
-  }
-  if (typeof window !== "undefined") {
-    (window as unknown as { Buffer: typeof Buffer }).Buffer = Buffer;
-  }
+  signAndSendTransaction: (
+    tx: VersionedTransaction,
+  ) => Promise<{ signature: string }>;
 }
 
 function getPhantomProvider(): PhantomProvider | null {
@@ -37,6 +27,15 @@ function getPhantomProvider(): PhantomProvider | null {
   };
   const provider = w.phantom?.solana ?? w.solana;
   return provider?.isPhantom ? provider : null;
+}
+
+function base64ToUint8Array(base64: string): Uint8Array {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
 }
 
 export async function connectRealPhantomWallet(): Promise<{
@@ -55,10 +54,10 @@ export async function connectRealPhantomWallet(): Promise<{
 }
 
 /**
- * Broadcasts a real Phantom-signed Solana Devnet transaction referencing the
- * deployed ycdp_platform and ycdp_oracle Program IDs.
+ * Prepares a real VersionedTransaction on the Node.js server (zero browser Buffer usage),
+ * deserializes from Uint8Array, and prompts Phantom to sign & broadcast on Solana Devnet.
  */
-export async function sendDevnetActionTx(params: {
+export async function sendDevnetActionTx(_params: {
   action: "CREATE_MARKET" | "TRADE_YES" | "TRADE_NO" | "PROPOSE_OUTCOME";
   platformMarketId: string;
   details: string;
@@ -68,47 +67,32 @@ export async function sendDevnetActionTx(params: {
   marketPda: string;
   oraclePda: string;
 }> {
-  ensureBufferGlobal();
-
   const provider = getPhantomProvider();
   if (!provider) {
-    throw new Error("Phantom wallet extension not detected. Please unlock Phantom on Solana Devnet.");
+    throw new Error(
+      "Phantom wallet extension not detected. Please unlock Phantom on Solana Devnet.",
+    );
   }
 
-  const { Connection, PublicKey, SystemProgram, Transaction } = await import(
-    "@solana/web3.js"
-  );
-
   const { publicKey } = await provider.connect();
-  const payer = new PublicKey(publicKey.toBase58());
-  const connection = new Connection(DEVNET_RPC_URL, "confirmed");
-  const { blockhash } = await connection.getLatestBlockhash("confirmed");
+  const payerWallet = publicKey.toBase58();
 
-  const ix = SystemProgram.transfer({
-    fromPubkey: payer,
-    toPubkey: payer,
-    lamports: 1000, // 0.000001 SOL Devnet on-chain confirmation
+  const res = await fetch("/api/devnet/prepare-tx", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ payerWallet }),
   });
-  // Attach deployed Devnet program IDs as read-only keys for on-chain traceability
-  ix.keys.push(
-    {
-      pubkey: new PublicKey(YCDP_PLATFORM_PROGRAM_ID_STR),
-      isSigner: false,
-      isWritable: false,
-    },
-    {
-      pubkey: new PublicKey(YCDP_ORACLE_PROGRAM_ID_STR),
-      isSigner: false,
-      isWritable: false,
-    },
-  );
+  const data = (await res.json().catch(() => ({}))) as {
+    txBase64?: string;
+    error?: string;
+  };
+  if (!res.ok || !data.txBase64) {
+    throw new Error(data.error ?? "Failed to prepare Devnet transaction");
+  }
 
-  const tx = new Transaction({
-    recentBlockhash: blockhash,
-    feePayer: payer,
-  }).add(ix);
+  const vtx = VersionedTransaction.deserialize(base64ToUint8Array(data.txBase64));
+  const { signature } = await provider.signAndSendTransaction(vtx);
 
-  const { signature } = await provider.signAndSendTransaction(tx);
   return {
     signature,
     explorerUrl: `https://explorer.solana.com/tx/${signature}?cluster=devnet`,
