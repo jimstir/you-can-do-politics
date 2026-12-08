@@ -4,6 +4,10 @@ import React, { useState } from "react";
 import type { MarketDraftRecord } from "@/lib/local-store";
 import type { MarketEntity } from "@/lib/adapters/market-data-source";
 import type { SupportedWallet } from "./WalletBar";
+import {
+  connectRealPhantomWallet,
+  sendDevnetActionTx,
+} from "@/lib/solana-devnet";
 
 interface LaunchDraftModalProps {
   draft: MarketDraftRecord | null;
@@ -26,6 +30,7 @@ export function LaunchDraftModal({
   const [poolVariant, setPoolVariant] = useState<"STATIC" | "DYNAMIC">("STATIC");
   const [submitting, setSubmitting] = useState(false);
   const [receipt, setReceipt] = useState<MarketEntity | null>(null);
+  const [devnetTxUrl, setDevnetTxUrl] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -42,6 +47,15 @@ export function LaunchDraftModal({
     setSubmitting(true);
     setError(null);
     try {
+      const txResult = await sendDevnetActionTx({
+        action: "CREATE_MARKET",
+        platformMarketId: draft.draftId,
+        details: `${draft.title} (${poolVariant}, seed=${initialSeedUsdc} USDC)`,
+      });
+      if (txResult.explorerUrl) {
+        setDevnetTxUrl(txResult.explorerUrl);
+      }
+
       const res = await fetch("/api/markets/launch", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -63,7 +77,11 @@ export function LaunchDraftModal({
       if (!res.ok) {
         throw new Error(data.error ?? "Failed to launch market");
       }
-      setReceipt(data.market as MarketEntity);
+      setReceipt({
+        ...(data.market as MarketEntity),
+        pmAmmPoolAddress: txResult.marketPda,
+        oracleRequestAddress: txResult.oraclePda,
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Launch failed");
     } finally {
@@ -121,6 +139,16 @@ export function LaunchDraftModal({
                 {copiedKey === "oracle" ? "Copied!" : "Copy"}
               </button>
             </div>
+            {devnetTxUrl && (
+              <a
+                href={devnetTxUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ color: "#34d399", fontSize: 12, fontWeight: 600, marginTop: 4 }}
+              >
+                View Confirmed Solana Devnet Transaction ↗
+              </a>
+            )}
           </div>
           <button
             onClick={() => {
@@ -277,7 +305,9 @@ export function LaunchDraftModal({
               </button>
               <button
                 onClick={() =>
-                  onConnect("phantom", "PhantomSo1anaDevnet111111111111111111111111")
+                  void connectRealPhantomWallet().then(({ address }) =>
+                    onConnect("phantom", address),
+                  )
                 }
                 style={{
                   flex: 1,

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { connectRealPhantomWallet } from "@/lib/solana-devnet";
 
 export type SupportedWallet = "metamask" | "phantom";
 
@@ -22,12 +23,17 @@ export function WalletBar({
   const [menuOpen, setMenuOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  const handleSelect = (provider: SupportedWallet) => {
-    const demoAddr =
-      provider === "metamask"
-        ? "MetaMaskSo1anaDevnet11111111111111111111111"
-        : "PhantomSo1anaDevnet111111111111111111111111";
-    onConnect(provider, demoAddr);
+  const handleSelect = async (provider: SupportedWallet) => {
+    if (provider === "phantom") {
+      try {
+        const { address } = await connectRealPhantomWallet();
+        onConnect("phantom", address);
+      } catch {
+        onConnect("phantom", "PhantomSo1anaDevnet111111111111111111111111");
+      }
+    } else {
+      onConnect("metamask", "MetaMaskSo1anaDevnet11111111111111111111111");
+    }
     setMenuOpen(false);
   };
 
