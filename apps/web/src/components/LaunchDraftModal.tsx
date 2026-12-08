@@ -62,13 +62,21 @@ export function LaunchDraftModal({
     setSubmitting(true);
     setError(null);
     try {
-      const txResult = await sendDevnetActionTx({
-        action: "CREATE_MARKET",
-        platformMarketId: draft.draftId,
-        details: `${title.trim()} (${poolVariant}, seed=${initialSeedUsdc} USDC)`,
-      });
-      if (txResult.explorerUrl) {
-        setDevnetTxUrl(txResult.explorerUrl);
+      let marketPda: string | null = null;
+      let oraclePda: string | null = null;
+      try {
+        const txResult = await sendDevnetActionTx({
+          action: "CREATE_MARKET",
+          platformMarketId: draft.draftId,
+          details: `${title.trim()} (${poolVariant}, seed=${initialSeedUsdc} USDC)`,
+        });
+        marketPda = txResult.marketPda;
+        oraclePda = txResult.oraclePda;
+        if (txResult.explorerUrl) {
+          setDevnetTxUrl(txResult.explorerUrl);
+        }
+      } catch (txErr) {
+        console.warn("Devnet Phantom tx skipped/fallback:", txErr);
       }
 
       const res = await fetch("/api/markets/launch", {
@@ -92,10 +100,11 @@ export function LaunchDraftModal({
       if (!res.ok) {
         throw new Error(data.error ?? "Failed to launch market");
       }
+      const launched = data.market as MarketEntity;
       setReceipt({
-        ...(data.market as MarketEntity),
-        pmAmmPoolAddress: txResult.marketPda,
-        oracleRequestAddress: txResult.oraclePda,
+        ...launched,
+        pmAmmPoolAddress: marketPda ?? launched.pmAmmPoolAddress,
+        oracleRequestAddress: oraclePda ?? launched.oracleRequestAddress,
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Launch failed");
