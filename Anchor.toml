@@ -9,8 +9,8 @@ ycdp_platform = "YcdpP1atf9rm1111111111111111111111111111111"
 ycdp_oracle = "Ycdp9rac1e111111111111111111111111111111111"
 
 [programs.devnet]
-ycdp_platform = "YcdpP1atf9rm1111111111111111111111111111111"
-ycdp_oracle = "Ycdp9rac1e111111111111111111111111111111111"
+ycdp_platform = "5qT3jooStmw524sJmNURXnjchwrvsGjRDYSg4S9gyLyY"
+ycdp_oracle = "36u7iBtqccgPKiTKQ91h1PTdnwkv3GCJs7zEZR83JkFG"
 
 [registry]
 url = "https://api.apr.dev"

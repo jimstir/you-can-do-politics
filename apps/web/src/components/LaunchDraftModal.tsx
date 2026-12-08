@@ -47,6 +47,11 @@ export function LaunchDraftModal({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           draftId: draft.draftId,
+          title: draft.title,
+          yesCondition: draft.yesCondition,
+          noCondition: draft.noCondition,
+          noResolutionType: draft.noResolutionType,
+          expectedEvidencePath: draft.expectedEvidencePath,
           creatorWallet: connectedWallet,
           initialSeedUsdc,
           creatorFeeBps: Math.round(creatorFeePct * 100),

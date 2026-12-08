@@ -39,7 +39,11 @@ export function getDraft(draftId: string): MarketDraftRecord | null {
 }
 
 export function listLiveMarkets(): MarketEntity[] {
-  return getStore().markets;
+  const store = getStore();
+  store.markets = store.markets.filter(
+    (m) => !m.title.startsWith("Political Market (draft_"),
+  );
+  return store.markets;
 }
 
 export function markMarketsSeenInChatGpt(marketIds?: string[]): void {
@@ -110,6 +114,11 @@ export function recordSuggestedMarketInHistory(params: {
 
 export function launchDraftToMarket(params: {
   draftId: string;
+  title?: string;
+  yesCondition?: string;
+  noCondition?: string;
+  noResolutionType?: string;
+  expectedEvidencePath?: string;
   creatorWallet: string;
   initialSeedUsdc: number;
   creatorFeeBps: number;
@@ -118,18 +127,18 @@ export function launchDraftToMarket(params: {
 }): MarketEntity {
   const store = getStore();
   const draft = store.drafts.get(params.draftId);
-  const title = draft?.title ?? `Political Market (${params.draftId})`;
+  const title = params.title?.trim() || draft?.title || `Political Market (${params.draftId})`;
 
   const publicRecord: CanonicalPublicMarketRecord = {
     platform_market_id: params.draftId,
     title,
     description: `Micro-seeded (${params.initialSeedUsdc} USDC) ${params.poolVariant} pm-AMM market.`,
-    yes_condition: draft?.yesCondition ?? "Verified primary source confirms YES.",
-    no_condition: draft?.noCondition ?? "Verified primary source confirms NO.",
-    no_resolution_type: draft?.noResolutionType ?? "MILESTONE",
+    yes_condition: params.yesCondition ?? draft?.yesCondition ?? "Verified primary source confirms YES.",
+    no_condition: params.noCondition ?? draft?.noCondition ?? "Verified primary source confirms NO.",
+    no_resolution_type: params.noResolutionType ?? draft?.noResolutionType ?? "MILESTONE",
     resolution_criteria: "Evaluated strictly against locked Resolver Requirements.",
     accepted_evidence_types: ["official_filing", "public_records", "verified_press"],
-    minimum_proof_standard: draft?.expectedEvidencePath ?? "Primary URL or document pinned to IPFS.",
+    minimum_proof_standard: params.expectedEvidencePath ?? draft?.expectedEvidencePath ?? "Primary URL or document pinned to IPFS.",
     invalid_rules: "Resolves INVALID if underlying entity ceases to exist before evaluation.",
     creator_wallet: params.creatorWallet,
     resolver_wallet: null,

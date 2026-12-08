@@ -4,6 +4,11 @@ import { launchDraftToMarket } from "@/lib/local-store";
 
 const LaunchSchema = z.object({
   draftId: z.string().min(1),
+  title: z.string().optional(),
+  yesCondition: z.string().optional(),
+  noCondition: z.string().optional(),
+  noResolutionType: z.string().optional(),
+  expectedEvidencePath: z.string().optional(),
   creatorWallet: z.string().min(32).max(44),
   initialSeedUsdc: z.number().min(0.5).max(1000),
   creatorFeeBps: z.number().int().min(0).max(500),
