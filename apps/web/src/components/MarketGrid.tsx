@@ -242,20 +242,33 @@ export function MarketGrid() {
             >
               {historyOnly ? "Viewing History Feed" : "View History Feed"}
             </button>
-            <a
-              href="/api/resolver/open-markets"
+            <button
+              type="button"
+              onClick={() =>
+                setActiveDraft({
+                  draftId: `draft_${Date.now()}`,
+                  userId: connectedWallet ?? "guest",
+                  title: "",
+                  yesCondition: "Official primary documentation confirms event occurrence.",
+                  noCondition: "Official primary documentation confirms opposing outcome or milestone expiry.",
+                  noResolutionType: "MILESTONE",
+                  expectedEvidencePath: "Official government record, regulatory filing, or verified reporting.",
+                  createdAt: new Date().toISOString(),
+                })
+              }
               style={{
                 padding: "8px 14px",
                 background: "#10b981",
                 color: "#0b1117",
-                textDecoration: "none",
+                border: "none",
                 borderRadius: 8,
                 fontSize: 13,
                 fontWeight: 700,
+                cursor: "pointer",
               }}
             >
               + New Market Draft
-            </a>
+            </button>
           </div>
         </header>
 

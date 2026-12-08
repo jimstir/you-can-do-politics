@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import type { MarketDraftRecord } from "@/lib/local-store";
 import type { MarketEntity } from "@/lib/adapters/market-data-source";
 import type { SupportedWallet } from "./WalletBar";
@@ -24,6 +24,9 @@ export function LaunchDraftModal({
   onLaunched,
   onClose,
 }: LaunchDraftModalProps) {
+  const [title, setTitle] = useState(draft?.title ?? "");
+  const [yesCondition, setYesCondition] = useState(draft?.yesCondition ?? "");
+  const [noCondition, setNoCondition] = useState(draft?.noCondition ?? "");
   const [initialSeedUsdc, setInitialSeedUsdc] = useState(1.0);
   const [creatorFeePct, setCreatorFeePct] = useState(2.0);
   const [resolverSplitPct, setResolverSplitPct] = useState(25);
@@ -33,6 +36,14 @@ export function LaunchDraftModal({
   const [devnetTxUrl, setDevnetTxUrl] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (draft) {
+      setTitle(draft.title);
+      setYesCondition(draft.yesCondition);
+      setNoCondition(draft.noCondition);
+    }
+  }, [draft]);
 
   if (!draft) return null;
 
@@ -44,13 +55,17 @@ export function LaunchDraftModal({
 
   const handleLaunch = async () => {
     if (!connectedWallet) return;
+    if (!title.trim()) {
+      setError("Please enter a binary YES/NO market question.");
+      return;
+    }
     setSubmitting(true);
     setError(null);
     try {
       const txResult = await sendDevnetActionTx({
         action: "CREATE_MARKET",
         platformMarketId: draft.draftId,
-        details: `${draft.title} (${poolVariant}, seed=${initialSeedUsdc} USDC)`,
+        details: `${title.trim()} (${poolVariant}, seed=${initialSeedUsdc} USDC)`,
       });
       if (txResult.explorerUrl) {
         setDevnetTxUrl(txResult.explorerUrl);
@@ -61,9 +76,9 @@ export function LaunchDraftModal({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           draftId: draft.draftId,
-          title: draft.title,
-          yesCondition: draft.yesCondition,
-          noCondition: draft.noCondition,
+          title: title.trim(),
+          yesCondition: yesCondition.trim() || draft.yesCondition,
+          noCondition: noCondition.trim() || draft.noCondition,
           noResolutionType: draft.noResolutionType,
           expectedEvidencePath: draft.expectedEvidencePath,
           creatorWallet: connectedWallet,
@@ -214,11 +229,36 @@ export function LaunchDraftModal({
           </button>
         </div>
 
-        <div style={{ background: "#1b1e24", border: "1px solid #2e333d", color: "#e5e7eb", padding: 12, borderRadius: 8, fontSize: 13 }}>
-          <div style={{ fontWeight: 700, marginBottom: 6 }}>{draft.title}</div>
-          <div><strong>YES:</strong> {draft.yesCondition}</div>
-          <div><strong>NO ({draft.noResolutionType}):</strong> {draft.noCondition}</div>
-          <div><strong>Evidence Path:</strong> {draft.expectedEvidencePath}</div>
+        <div style={{ background: "#1b1e24", border: "1px solid #2e333d", color: "#e5e7eb", padding: 12, borderRadius: 8, fontSize: 13, display: "flex", flexDirection: "column", gap: 8 }}>
+          <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            <span style={{ fontSize: 12, color: "#9ca3af" }}>Market Question (Binary YES / NO)</span>
+            <input
+              type="text"
+              placeholder="e.g. Will Haiti hold presidential elections before July 2027?"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              style={{ padding: 8, borderRadius: 6, border: "1px solid #3f4554", background: "#22252b", color: "#f3f4f6", fontWeight: 600 }}
+            />
+          </label>
+          <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            <span style={{ fontSize: 12, color: "#9ca3af" }}>YES Condition</span>
+            <input
+              type="text"
+              value={yesCondition}
+              onChange={(e) => setYesCondition(e.target.value)}
+              style={{ padding: 7, borderRadius: 6, border: "1px solid #3f4554", background: "#22252b", color: "#e5e7eb", fontSize: 12 }}
+            />
+          </label>
+          <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            <span style={{ fontSize: 12, color: "#9ca3af" }}>NO Condition ({draft.noResolutionType})</span>
+            <input
+              type="text"
+              value={noCondition}
+              onChange={(e) => setNoCondition(e.target.value)}
+              style={{ padding: 7, borderRadius: 6, border: "1px solid #3f4554", background: "#22252b", color: "#e5e7eb", fontSize: 12 }}
+            />
+          </label>
+          <div style={{ fontSize: 12, color: "#9ca3af" }}><strong>Evidence Path:</strong> {draft.expectedEvidencePath}</div>
         </div>
 
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, fontSize: 13 }}>
