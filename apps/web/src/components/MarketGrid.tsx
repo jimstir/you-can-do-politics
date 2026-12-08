@@ -8,7 +8,9 @@ import {
 import { MarketCard } from "./MarketCard";
 import { MarketActionModal } from "./MarketActionModal";
 import { ResolverInfoModal } from "./ResolverInfoModal";
+import { LiquidityModal } from "./LiquidityModal";
 import { LaunchDraftModal } from "./LaunchDraftModal";
+import { SettingsModal } from "./SettingsModal";
 import { WalletBar, type SupportedWallet } from "./WalletBar";
 import type { MarketDraftRecord } from "@/lib/local-store";
 
@@ -22,10 +24,16 @@ export function MarketGrid() {
   const [markets, setMarkets] = useState<MarketEntity[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [sortBy, setSortBy] = useState<
+    "newest" | "bookmarked" | "chatgpt_history" | "recently_resolved" | "volume" | "contested" | "resolver_pool"
+  >("newest");
+  const [bookmarkedIds, setBookmarkedIds] = useState<Set<string>>(new Set());
   const [selected, setSelected] = useState<MarketEntity | null>(null);
   const [resolverMarket, setResolverMarket] = useState<MarketEntity | null>(null);
+  const [liquidityMarket, setLiquidityMarket] = useState<MarketEntity | null>(null);
   const [activeDraft, setActiveDraft] = useState<MarketDraftRecord | null>(null);
-  const [hasTradeAllowanceSub] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [hasTradeAllowanceSub, setHasTradeAllowanceSub] = useState(false);
   const [connectedWallet, setConnectedWallet] = useState<string | null>(null);
   const [walletProvider, setWalletProvider] = useState<SupportedWallet | null>(null);
 
@@ -66,9 +74,36 @@ export function MarketGrid() {
     }
   }, [refresh]);
 
-  const filtered = markets.filter((m) =>
-    m.title.toLowerCase().includes(search.trim().toLowerCase()),
-  );
+  const toggleBookmark = (marketId: string) => {
+    setBookmarkedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(marketId)) next.delete(marketId);
+      else next.add(marketId);
+      return next;
+    });
+  };
+
+  const filtered = markets
+    .filter((m) => m.title.toLowerCase().includes(search.trim().toLowerCase()))
+    .sort((a, b) => {
+      if (sortBy === "bookmarked") {
+        const aBm = bookmarkedIds.has(a.platformMarketId) ? 1 : 0;
+        const bBm = bookmarkedIds.has(b.platformMarketId) ? 1 : 0;
+        if (bBm !== aBm) return bBm - aBm;
+      }
+      if (sortBy === "chatgpt_history") {
+        return (b.seenInChatGptAt ?? "").localeCompare(a.seenInChatGptAt ?? "");
+      }
+      if (sortBy === "recently_resolved") {
+        return (b.resolvedAt ?? "").localeCompare(a.resolvedAt ?? "");
+      }
+      if (sortBy === "volume") return (b.volumeUsdc ?? 0) - (a.volumeUsdc ?? 0);
+      if (sortBy === "resolver_pool") return b.resolverPoolUsdc - a.resolverPoolUsdc;
+      if (sortBy === "contested") {
+        return Math.abs(a.yesProbabilityPct - 50) - Math.abs(b.yesProbabilityPct - 50);
+      }
+      return (b.createdAt ?? "").localeCompare(a.createdAt ?? "");
+    });
 
   return (
     <div style={{ minHeight: "100vh", background: "#f9fafb" }}>
@@ -83,6 +118,7 @@ export function MarketGrid() {
           setWalletProvider(null);
           setConnectedWallet(null);
         }}
+        onOpenSettings={() => setSettingsOpen(true)}
       />
 
       <main style={{ maxWidth: 1120, margin: "0 auto", padding: 24 }}>
@@ -120,6 +156,30 @@ export function MarketGrid() {
               placeholder="Search markets..."
               style={{ padding: "8px 12px", borderRadius: 6, border: "1px solid #d1d5db" }}
             />
+            <select
+              value={sortBy}
+              onChange={(e) =>
+                setSortBy(
+                  e.target.value as
+                    | "newest"
+                    | "bookmarked"
+                    | "chatgpt_history"
+                    | "recently_resolved"
+                    | "volume"
+                    | "contested"
+                    | "resolver_pool",
+                )
+              }
+              style={{ padding: "8px 10px", borderRadius: 6, border: "1px solid #d1d5db" }}
+            >
+              <option value="newest">Sort: Newest</option>
+              <option value="bookmarked">Sort: Bookmarked First</option>
+              <option value="chatgpt_history">Sort: ChatGPT History</option>
+              <option value="recently_resolved">Sort: Recently Resolved (New → Old)</option>
+              <option value="volume">Sort: Highest Volume</option>
+              <option value="contested">Sort: Most Contested</option>
+              <option value="resolver_pool">Sort: Highest Resolver Pool</option>
+            </select>
             <button onClick={() => void refresh()} style={{ padding: "8px 12px", cursor: "pointer" }}>
               Refresh
             </button>
@@ -169,7 +229,13 @@ export function MarketGrid() {
             }}
           >
             {filtered.map((market) => (
-              <MarketCard key={market.platformMarketId} market={market} onSelect={setSelected} />
+              <MarketCard
+                key={market.platformMarketId}
+                market={market}
+                isBookmarked={bookmarkedIds.has(market.platformMarketId)}
+                onToggleBookmark={toggleBookmark}
+                onSelect={setSelected}
+              />
             ))}
           </section>
         )}
@@ -179,6 +245,7 @@ export function MarketGrid() {
         market={selected}
         hasTradeAllowanceSub={hasTradeAllowanceSub}
         onOpenResolverInfo={(m) => setResolverMarket(m)}
+        onOpenLiquidity={(m) => setLiquidityMarket(m)}
         onClose={() => setSelected(null)}
       />
 
@@ -186,6 +253,12 @@ export function MarketGrid() {
         market={resolverMarket}
         connectedWallet={connectedWallet}
         onClose={() => setResolverMarket(null)}
+      />
+
+      <LiquidityModal
+        market={liquidityMarket}
+        connectedWallet={connectedWallet}
+        onClose={() => setLiquidityMarket(null)}
       />
 
       <LaunchDraftModal
@@ -204,6 +277,13 @@ export function MarketGrid() {
           setActiveDraft(null);
           window.history.replaceState({}, "", "/markets");
         }}
+      />
+      <SettingsModal
+        open={settingsOpen}
+        connectedWallet={connectedWallet}
+        hasTradeAllowanceSub={hasTradeAllowanceSub}
+        onToggleSubscription={setHasTradeAllowanceSub}
+        onClose={() => setSettingsOpen(false)}
       />
     </div>
   );

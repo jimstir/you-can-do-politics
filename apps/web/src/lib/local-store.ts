@@ -83,6 +83,8 @@ export function launchDraftToMarket(params: {
     expectedEvidencePath: publicRecord.minimum_proof_standard,
     status: "OPEN",
     yesProbabilityPct: 50,
+    probabilityHistory: [50, 50],
+    volumeUsdc: params.initialSeedUsdc,
     resolverPoolUsdc: Number(((params.initialSeedUsdc * params.creatorFeeBps * params.resolverFeeShareBps) / 100_000_000).toFixed(2)),
     creatorWallet: params.creatorWallet,
     resolverWallet: null,
@@ -90,6 +92,11 @@ export function launchDraftToMarket(params: {
     oracleRequestAddress: `0rac1eReq${params.draftId.slice(-8)}111111111111111111111111111`,
     criteriaHashHex: hex,
     proposalCid: null,
+    finalOutcome: null,
+    resolvedAt: null,
+    resolutionSummary: null,
+    seenInChatGptAt: draft?.createdAt ?? publicRecord.created_at,
+    createdAt: publicRecord.created_at,
   };
 
   store.markets.unshift(entity);

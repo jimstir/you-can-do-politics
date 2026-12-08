@@ -12,6 +12,8 @@ export interface MarketEntity {
   expectedEvidencePath: string;
   status: "DRAFT" | "OPEN" | "PROPOSED" | "DISPUTED" | "RESOLVED" | "SETTLED";
   yesProbabilityPct: number;
+  probabilityHistory: number[];
+  volumeUsdc: number;
   resolverPoolUsdc: number;
   creatorWallet: string;
   resolverWallet: string | null;
@@ -19,6 +21,11 @@ export interface MarketEntity {
   oracleRequestAddress: string;
   criteriaHashHex: string;
   proposalCid: string | null;
+  finalOutcome?: "YES" | "NO" | "INVALID" | null;
+  resolvedAt?: string | null;
+  resolutionSummary?: string | null;
+  seenInChatGptAt?: string | null;
+  createdAt: string;
 }
 
 export interface EntityDataSource<T> {

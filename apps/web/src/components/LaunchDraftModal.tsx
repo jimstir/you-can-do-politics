@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import type { MarketDraftRecord } from "@/lib/local-store";
+import type { MarketEntity } from "@/lib/adapters/market-data-source";
 import type { SupportedWallet } from "./WalletBar";
 
 interface LaunchDraftModalProps {
@@ -24,9 +25,17 @@ export function LaunchDraftModal({
   const [resolverSplitPct, setResolverSplitPct] = useState(25);
   const [poolVariant, setPoolVariant] = useState<"STATIC" | "DYNAMIC">("STATIC");
   const [submitting, setSubmitting] = useState(false);
+  const [receipt, setReceipt] = useState<MarketEntity | null>(null);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   if (!draft) return null;
+
+  const copyVal = async (label: string, val: string) => {
+    await navigator.clipboard.writeText(val);
+    setCopiedKey(label);
+    setTimeout(() => setCopiedKey(null), 1500);
+  };
 
   const handleLaunch = async () => {
     if (!connectedWallet) return;
@@ -45,17 +54,84 @@ export function LaunchDraftModal({
           poolVariant,
         }),
       });
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
         throw new Error(data.error ?? "Failed to launch market");
       }
-      onLaunched();
+      setReceipt(data.market as MarketEntity);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Launch failed");
     } finally {
       setSubmitting(false);
     }
   };
+
+  if (receipt) {
+    return (
+      <div
+        style={{
+          position: "fixed",
+          inset: 0,
+          background: "rgba(0,0,0,0.5)",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          zIndex: 60,
+        }}
+      >
+        <div
+          style={{
+            background: "#ffffff",
+            borderRadius: 12,
+            padding: 24,
+            width: "100%",
+            maxWidth: 560,
+            display: "flex",
+            flexDirection: "column",
+            gap: 12,
+          }}
+        >
+          <h2 style={{ margin: 0, fontSize: 18, color: "#065f46" }}>
+            Market Launched Successfully
+          </h2>
+          <div style={{ background: "#f9fafb", padding: 12, borderRadius: 8, fontSize: 13, display: "flex", flexDirection: "column", gap: 6 }}>
+            <div><strong>Market:</strong> {receipt.title}</div>
+            <div><strong>Micro-Seed Cost:</strong> ${initialSeedUsdc.toFixed(2)} USDC ({poolVariant})</div>
+            <div><strong>Fees:</strong> {creatorFeePct}% Creator Fee ({resolverSplitPct}% to Resolver Pool)</div>
+            <div style={{ display: "flex", justifyContent: "space-between", fontFamily: "monospace", fontSize: 12 }}>
+              <span>Market Address: {receipt.pmAmmPoolAddress.slice(0, 14)}...</span>
+              <button onClick={() => void copyVal("pool", receipt.pmAmmPoolAddress)} style={{ cursor: "pointer" }}>
+                {copiedKey === "pool" ? "Copied!" : "Copy"}
+              </button>
+            </div>
+            <div style={{ display: "flex", justifyContent: "space-between", fontFamily: "monospace", fontSize: 12 }}>
+              <span>Oracle PDA: {receipt.oracleRequestAddress.slice(0, 14)}...</span>
+              <button onClick={() => void copyVal("oracle", receipt.oracleRequestAddress)} style={{ cursor: "pointer" }}>
+                {copiedKey === "oracle" ? "Copied!" : "Copy"}
+              </button>
+            </div>
+          </div>
+          <button
+            onClick={() => {
+              setReceipt(null);
+              onLaunched();
+            }}
+            style={{
+              padding: "10px 14px",
+              background: "#111827",
+              color: "#ffffff",
+              border: "none",
+              borderRadius: 6,
+              fontWeight: 600,
+              cursor: "pointer",
+            }}
+          >
+            Done — View in Active Markets
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div

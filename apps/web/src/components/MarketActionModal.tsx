@@ -11,6 +11,7 @@ interface MarketActionModalProps {
   market: MarketEntity | null;
   hasTradeAllowanceSub: boolean;
   onOpenResolverInfo: (market: MarketEntity) => void;
+  onOpenLiquidity: (market: MarketEntity) => void;
   onClose: () => void;
 }
 
@@ -23,6 +24,7 @@ export function MarketActionModal({
   market,
   hasTradeAllowanceSub,
   onOpenResolverInfo,
+  onOpenLiquidity,
   onClose,
 }: MarketActionModalProps) {
   const [stageOne, setStageOne] = useState<StageOneVerificationResult | null>(null);
@@ -128,20 +130,62 @@ export function MarketActionModal({
               )}
             </div>
 
-            <div style={{ display: "flex", justifyContent: "flex-end" }}>
+            <div style={{ display: "flex", gap: 8 }}>
               <button
-                onClick={() => onOpenResolverInfo(market)}
+                onClick={() => setStatusMessage("Swap YES ↔ NO / Sell back to USDC prepared on pm-AMM.")}
+                style={{ flex: 1, padding: "8px 12px", cursor: "pointer" }}
+              >
+                Swap / Sell Shares
+              </button>
+              <button
+                disabled={market.status !== "RESOLVED" && market.status !== "SETTLED"}
+                onClick={() => setStatusMessage("Redeeming winning USDC rewards to your account.")}
                 style={{
-                  padding: "8px 14px",
-                  background: "#f3f4f6",
-                  border: "1px solid #d1d5db",
-                  borderRadius: 6,
-                  cursor: "pointer",
-                  fontWeight: 500,
+                  flex: 1,
+                  padding: "8px 12px",
+                  cursor: market.status === "RESOLVED" || market.status === "SETTLED" ? "pointer" : "not-allowed",
+                  opacity: market.status === "RESOLVED" || market.status === "SETTLED" ? 1 : 0.55,
                 }}
               >
-                Resolver Info
+                Redeem Rewards
               </button>
+            </div>
+
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <button
+                onClick={() => void navigator.clipboard.writeText(market.pmAmmPoolAddress)}
+                style={{ padding: "6px 10px", fontSize: 12, cursor: "pointer" }}
+              >
+                Copy Market Address
+              </button>
+              <div style={{ display: "flex", gap: 8 }}>
+                <button
+                  onClick={() => onOpenLiquidity(market)}
+                  style={{
+                    padding: "8px 14px",
+                    background: "#f3f4f6",
+                    border: "1px solid #d1d5db",
+                    borderRadius: 6,
+                    cursor: "pointer",
+                    fontWeight: 500,
+                  }}
+                >
+                  Liquidity (LP)
+                </button>
+                <button
+                  onClick={() => onOpenResolverInfo(market)}
+                  style={{
+                    padding: "8px 14px",
+                    background: "#f3f4f6",
+                    border: "1px solid #d1d5db",
+                    borderRadius: 6,
+                    cursor: "pointer",
+                    fontWeight: 500,
+                  }}
+                >
+                  Resolver Info
+                </button>
+              </div>
             </div>
           </div>
         )}

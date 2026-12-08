@@ -9,6 +9,7 @@ interface WalletBarProps {
   walletProvider: SupportedWallet | null;
   onConnect: (provider: SupportedWallet, address: string) => void;
   onDisconnect: () => void;
+  onOpenSettings: () => void;
 }
 
 export function WalletBar({
@@ -16,8 +17,10 @@ export function WalletBar({
   walletProvider,
   onConnect,
   onDisconnect,
+  onOpenSettings,
 }: WalletBarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const handleSelect = (provider: SupportedWallet) => {
     const demoAddr =
@@ -26,6 +29,13 @@ export function WalletBar({
         : "PhantomSo1anaDevnet111111111111111111111111";
     onConnect(provider, demoAddr);
     setMenuOpen(false);
+  };
+
+  const handleCopyWallet = async () => {
+    if (!connectedWallet) return;
+    await navigator.clipboard.writeText(connectedWallet);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
   };
 
   return (
@@ -42,12 +52,49 @@ export function WalletBar({
       <div style={{ fontWeight: 700, fontSize: 18 }}>You Can Do Politics</div>
 
       <div style={{ position: "relative", display: "flex", gap: 10, alignItems: "center" }}>
+        <button
+          onClick={onOpenSettings}
+          style={{
+            padding: "7px 12px",
+            background: "#f3f4f6",
+            border: "1px solid #d1d5db",
+            borderRadius: 6,
+            cursor: "pointer",
+            fontSize: 13,
+            fontWeight: 500,
+          }}
+        >
+          Settings
+        </button>
+
         {connectedWallet ? (
           <>
-            <span style={{ fontSize: 13, color: "#374151", fontFamily: "monospace" }}>
-              [{walletProvider}] {connectedWallet.slice(0, 6)}...{connectedWallet.slice(-4)}
-            </span>
-            <button onClick={onDisconnect} style={{ padding: "6px 12px", cursor: "pointer" }}>
+            <button
+              onClick={() => void handleCopyWallet()}
+              title="Click to copy wallet address"
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 6,
+                padding: "7px 12px",
+                background: "#ecfdf5",
+                border: "1px solid #10b981",
+                borderRadius: 6,
+                color: "#065f46",
+                fontSize: 13,
+                fontFamily: "monospace",
+                cursor: "pointer",
+              }}
+            >
+              <span>● Connected ({walletProvider})</span>
+              <span>
+                {connectedWallet.slice(0, 6)}...{connectedWallet.slice(-4)}
+              </span>
+              <span style={{ fontFamily: "sans-serif", fontSize: 11 }}>
+                {copied ? "Copied!" : "Copy"}
+              </span>
+            </button>
+            <button onClick={onDisconnect} style={{ padding: "7px 12px", cursor: "pointer" }}>
               Disconnect
             </button>
           </>
