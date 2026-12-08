@@ -6,6 +6,7 @@ import {
   type MarketEntity,
   type StageOneVerificationResult,
 } from "@/lib/adapters/market-data-source";
+import { sendDevnetActionTx } from "@/lib/solana-devnet";
 
 interface MarketActionModalProps {
   market: MarketEntity | null;
@@ -27,15 +28,35 @@ export function MarketActionModal({
 }: MarketActionModalProps) {
   const [stageOne, setStageOne] = useState<StageOneVerificationResult | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [txUrl, setTxUrl] = useState<string | null>(null);
 
   useEffect(() => {
     if (!market) return;
     setStageOne(null);
     setStatusMessage(null);
+    setTxUrl(null);
     void verifyOnChainMarketAccount(market).then(setStageOne);
   }, [market]);
 
   if (!market) return null;
+
+  const executeDevnetTrade = async (side: "YES" | "NO") => {
+    setStatusMessage(`Requesting Phantom signature for Buy ${side} on Solana Devnet...`);
+    setTxUrl(null);
+    try {
+      const res = await sendDevnetActionTx({
+        action: side === "YES" ? "TRADE_YES" : "TRADE_NO",
+        platformMarketId: market.platformMarketId,
+        details: `Buy ${side} on ${market.title}`,
+      });
+      setStatusMessage(`Buy ${side} confirmed on Solana Devnet!`);
+      if (res.explorerUrl) setTxUrl(res.explorerUrl);
+    } catch (err) {
+      setStatusMessage(
+        err instanceof Error ? err.message : `Buy ${side} transaction cancelled.`,
+      );
+    }
+  };
 
   const yesPct = Math.max(1, Math.min(99, market.yesProbabilityPct));
   const noPct = 100 - yesPct;
@@ -172,7 +193,7 @@ export function MarketActionModal({
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
               <button
-                onClick={() => setStatusMessage("Direct USDC YES swap ready for wallet signature.")}
+                onClick={() => void executeDevnetTrade("YES")}
                 style={{
                   padding: "12px 14px",
                   background: "rgba(16,185,129,0.18)",
@@ -187,7 +208,7 @@ export function MarketActionModal({
                 Buy YES · {yesPct}¢ ({yesMultiplier}x)
               </button>
               <button
-                onClick={() => setStatusMessage("Direct USDC NO swap ready for wallet signature.")}
+                onClick={() => void executeDevnetTrade("NO")}
                 style={{
                   padding: "12px 14px",
                   background: "rgba(244,63,94,0.18)",
@@ -348,7 +369,17 @@ export function MarketActionModal({
               borderRadius: 8,
             }}
           >
-            {statusMessage}
+            <div>{statusMessage}</div>
+            {txUrl && (
+              <a
+                href={txUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ color: "#34d399", fontWeight: 600, display: "inline-block", marginTop: 4 }}
+              >
+                View Confirmed Solana Devnet Transaction ↗
+              </a>
+            )}
           </div>
         )}
       </div>
