@@ -326,22 +326,22 @@ export function LaunchDraftModal({
             <strong>Step 1: Connect your Solana wallet to launch this market.</strong>
             <div style={{ display: "flex", gap: 8 }}>
               <button
-                onClick={() =>
-                  onConnect("metamask", "MetaMaskSo1anaDevnet11111111111111111111111")
-                }
+                type="button"
+                disabled
                 style={{
                   flex: 1,
                   padding: "9px 12px",
-                  background: "#f59e0b",
-                  color: "#0b1117",
-                  border: "none",
+                  background: "#2a2e36",
+                  color: "#6b7280",
+                  border: "1px solid #353a45",
                   borderRadius: 8,
-                  fontWeight: 700,
+                  fontWeight: 600,
                   fontSize: 13,
-                  cursor: "pointer",
+                  opacity: 0.5,
+                  cursor: "not-allowed",
                 }}
               >
-                Connect MetaMask
+                MetaMask (Coming Soon)
               </button>
               <button
                 onClick={() =>

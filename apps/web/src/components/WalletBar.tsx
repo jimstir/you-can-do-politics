@@ -170,19 +170,21 @@ export function WalletBar({
             }}
           >
             <button
-              onClick={() => handleSelect("metamask")}
+              type="button"
+              disabled
               style={{
                 padding: "9px 12px",
-                background: "#2a2e36",
-                color: "#f3f4f6",
-                border: "1px solid #353a45",
+                background: "#1b1e24",
+                color: "#6b7280",
+                border: "1px solid #2e333d",
                 borderRadius: 6,
-                cursor: "pointer",
+                opacity: 0.5,
+                cursor: "not-allowed",
                 textAlign: "left",
                 fontSize: 13,
               }}
             >
-              Connect MetaMask (Solana)
+              MetaMask (Coming Soon)
             </button>
             <button
               onClick={() => handleSelect("phantom")}

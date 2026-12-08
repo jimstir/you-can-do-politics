@@ -63,13 +63,13 @@ export async function deriveMarketPdas(platformMarketId: string): Promise<{
   marketPda: string;
   oraclePda: string;
 }> {
-  const seed = new TextEncoder().encode(platformMarketId.slice(0, 32));
+  const seed = Buffer.from(platformMarketId.slice(0, 32), "utf-8");
   const [marketPda] = await PublicKey.findProgramAddress(
-    [new TextEncoder().encode("market"), seed],
+    [Buffer.from("market", "utf-8"), seed],
     YCDP_PLATFORM_PROGRAM_ID,
   );
   const [oraclePda] = await PublicKey.findProgramAddress(
-    [new TextEncoder().encode("oracle_request"), seed],
+    [Buffer.from("oracle_request", "utf-8"), seed],
     YCDP_ORACLE_PROGRAM_ID,
   );
   return {
