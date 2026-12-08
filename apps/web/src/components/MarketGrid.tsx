@@ -24,8 +24,9 @@ export function MarketGrid() {
   const [markets, setMarkets] = useState<MarketEntity[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [historyOnly, setHistoryOnly] = useState(false);
   const [sortBy, setSortBy] = useState<
-    "newest" | "bookmarked" | "chatgpt_history" | "recently_resolved" | "volume" | "contested" | "resolver_pool"
+    "newest" | "bookmarked" | "recently_resolved" | "volume" | "contested" | "resolver_pool"
   >("newest");
   const [bookmarkedIds, setBookmarkedIds] = useState<Set<string>>(new Set());
   const [selected, setSelected] = useState<MarketEntity | null>(null);
@@ -84,15 +85,21 @@ export function MarketGrid() {
   };
 
   const filtered = markets
-    .filter((m) => m.title.toLowerCase().includes(search.trim().toLowerCase()))
+    .filter((m) => {
+      if (historyOnly && !m.seenInChatGptAt) return false;
+      const q = search.trim().toLowerCase();
+      if (!q) return true;
+      return (
+        m.title.toLowerCase().includes(q) ||
+        m.pmAmmPoolAddress.toLowerCase().includes(q) ||
+        m.oracleRequestAddress.toLowerCase().includes(q)
+      );
+    })
     .sort((a, b) => {
       if (sortBy === "bookmarked") {
         const aBm = bookmarkedIds.has(a.platformMarketId) ? 1 : 0;
         const bBm = bookmarkedIds.has(b.platformMarketId) ? 1 : 0;
         if (bBm !== aBm) return bBm - aBm;
-      }
-      if (sortBy === "chatgpt_history") {
-        return (b.seenInChatGptAt ?? "").localeCompare(a.seenInChatGptAt ?? "");
       }
       if (sortBy === "recently_resolved") {
         return (b.resolvedAt ?? "").localeCompare(a.resolvedAt ?? "");
@@ -153,8 +160,8 @@ export function MarketGrid() {
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search markets..."
-              style={{ padding: "8px 12px", borderRadius: 6, border: "1px solid #d1d5db" }}
+              placeholder="Search title or contract address..."
+              style={{ padding: "8px 12px", borderRadius: 6, border: "1px solid #d1d5db", minWidth: 230 }}
             />
             <select
               value={sortBy}
@@ -163,7 +170,6 @@ export function MarketGrid() {
                   e.target.value as
                     | "newest"
                     | "bookmarked"
-                    | "chatgpt_history"
                     | "recently_resolved"
                     | "volume"
                     | "contested"
@@ -174,7 +180,6 @@ export function MarketGrid() {
             >
               <option value="newest">Sort: Newest</option>
               <option value="bookmarked">Sort: Bookmarked First</option>
-              <option value="chatgpt_history">Sort: ChatGPT History</option>
               <option value="recently_resolved">Sort: Recently Resolved (New → Old)</option>
               <option value="volume">Sort: Highest Volume</option>
               <option value="contested">Sort: Most Contested</option>
@@ -182,6 +187,20 @@ export function MarketGrid() {
             </select>
             <button onClick={() => void refresh()} style={{ padding: "8px 12px", cursor: "pointer" }}>
               Refresh
+            </button>
+            <button
+              onClick={() => setHistoryOnly((prev) => !prev)}
+              style={{
+                padding: "8px 12px",
+                background: historyOnly ? "#4f46e5" : "#f3f4f6",
+                color: historyOnly ? "#ffffff" : "#111827",
+                border: "1px solid #d1d5db",
+                borderRadius: 6,
+                cursor: "pointer",
+                fontSize: 14,
+              }}
+            >
+              {historyOnly ? "Viewing History Feed" : "View History Feed"}
             </button>
             <a
               href="/api/resolver/open-markets"
