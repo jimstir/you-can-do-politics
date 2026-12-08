@@ -62,21 +62,15 @@ export function LaunchDraftModal({
     setSubmitting(true);
     setError(null);
     try {
-      let marketPda: string | null = null;
-      let oraclePda: string | null = null;
-      try {
-        const txResult = await sendDevnetActionTx({
-          action: "CREATE_MARKET",
-          platformMarketId: draft.draftId,
-          details: `${title.trim()} (${poolVariant}, seed=${initialSeedUsdc} USDC)`,
-        });
-        marketPda = txResult.marketPda;
-        oraclePda = txResult.oraclePda;
-        if (txResult.explorerUrl) {
-          setDevnetTxUrl(txResult.explorerUrl);
-        }
-      } catch (txErr) {
-        console.warn("Devnet Phantom tx skipped/fallback:", txErr);
+      const txResult = await sendDevnetActionTx({
+        action: "CREATE_MARKET",
+        platformMarketId: draft.draftId,
+        details: `${title.trim()} (${poolVariant}, seed=${initialSeedUsdc} USDC)`,
+      });
+      const marketPda = txResult.marketPda;
+      const oraclePda = txResult.oraclePda;
+      if (txResult.explorerUrl) {
+        setDevnetTxUrl(txResult.explorerUrl);
       }
 
       const res = await fetch("/api/markets/launch", {

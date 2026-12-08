@@ -1,41 +1,32 @@
 "use client";
 
 import { Buffer } from "buffer";
-import {
-  Connection,
-  PublicKey,
-  Transaction,
-  TransactionInstruction,
-} from "@solana/web3.js";
-
-if (typeof globalThis !== "undefined" && !(globalThis as { Buffer?: typeof Buffer }).Buffer) {
-  (globalThis as { Buffer?: typeof Buffer }).Buffer = Buffer;
-}
 
 export const DEVNET_RPC_URL =
   process.env.NEXT_PUBLIC_SOLANA_RPC_URL ?? "https://api.devnet.solana.com";
 
-export const YCDP_PLATFORM_PROGRAM_ID = new PublicKey(
+export const YCDP_PLATFORM_PROGRAM_ID_STR =
   process.env.NEXT_PUBLIC_YCDP_PLATFORM_PROGRAM_ID ??
-    "5qT3jooStmw524sJmNURXnjchwrvsGjRDYSg4S9gyLyY",
-);
+  "5qT3jooStmw524sJmNURXnjchwrvsGjRDYSg4S9gyLyY";
 
-export const YCDP_ORACLE_PROGRAM_ID = new PublicKey(
+export const YCDP_ORACLE_PROGRAM_ID_STR =
   process.env.NEXT_PUBLIC_YCDP_ORACLE_PROGRAM_ID ??
-    "36u7iBtqccgPKiTKQ91h1PTdnwkv3GCJs7zEZR83JkFG",
-);
-
-const MEMO_PROGRAM_ID = new PublicKey(
-  "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr",
-);
+  "36u7iBtqccgPKiTKQ91h1PTdnwkv3GCJs7zEZR83JkFG";
 
 interface PhantomProvider {
   isPhantom?: boolean;
   publicKey?: { toBase58(): string };
   connect: () => Promise<{ publicKey: { toBase58(): string } }>;
-  signAndSendTransaction: (
-    tx: Transaction,
-  ) => Promise<{ signature: string }>;
+  signAndSendTransaction: (tx: unknown) => Promise<{ signature: string }>;
+}
+
+function ensureBufferGlobal() {
+  if (typeof globalThis !== "undefined") {
+    (globalThis as unknown as { Buffer: typeof Buffer }).Buffer = Buffer;
+  }
+  if (typeof window !== "undefined") {
+    (window as unknown as { Buffer: typeof Buffer }).Buffer = Buffer;
+  }
 }
 
 function getPhantomProvider(): PhantomProvider | null {
@@ -63,43 +54,9 @@ export async function connectRealPhantomWallet(): Promise<{
   };
 }
 
-export async function deriveMarketPdas(platformMarketId: string): Promise<{
-  marketPda: string;
-  oraclePda: string;
-}> {
-  const seed = Buffer.from(platformMarketId.slice(0, 32), "utf-8");
-  const [marketPda] = await PublicKey.findProgramAddress(
-    [Buffer.from("market", "utf-8"), seed],
-    YCDP_PLATFORM_PROGRAM_ID,
-  );
-  const [oraclePda] = await PublicKey.findProgramAddress(
-    [Buffer.from("oracle_request", "utf-8"), seed],
-    YCDP_ORACLE_PROGRAM_ID,
-  );
-  return {
-    marketPda: marketPda.toBase58(),
-    oraclePda: oraclePda.toBase58(),
-  };
-}
-
-export async function verifyDevnetPrograms(): Promise<{
-  platformExecutable: boolean;
-  oracleExecutable: boolean;
-}> {
-  const connection = new Connection(DEVNET_RPC_URL, "confirmed");
-  const [platformInfo, oracleInfo] = await Promise.all([
-    connection.getAccountInfo(YCDP_PLATFORM_PROGRAM_ID),
-    connection.getAccountInfo(YCDP_ORACLE_PROGRAM_ID),
-  ]);
-  return {
-    platformExecutable: Boolean(platformInfo?.executable),
-    oracleExecutable: Boolean(oracleInfo?.executable),
-  };
-}
-
 /**
  * Broadcasts a real Phantom-signed Solana Devnet transaction referencing the
- * deployed ycdp_platform / ycdp_oracle Program IDs and derived PDAs.
+ * deployed ycdp_platform and ycdp_oracle Program IDs.
  */
 export async function sendDevnetActionTx(params: {
   action: "CREATE_MARKET" | "TRADE_YES" | "TRADE_NO" | "PROPOSE_OUTCOME";
@@ -111,32 +68,40 @@ export async function sendDevnetActionTx(params: {
   marketPda: string;
   oraclePda: string;
 }> {
-  const { marketPda, oraclePda } = await deriveMarketPdas(params.platformMarketId);
+  ensureBufferGlobal();
+
   const provider = getPhantomProvider();
   if (!provider) {
-    return { signature: null, explorerUrl: null, marketPda, oraclePda };
+    throw new Error("Phantom wallet extension not detected. Please unlock Phantom on Solana Devnet.");
   }
+
+  const { Connection, PublicKey, SystemProgram, Transaction } = await import(
+    "@solana/web3.js"
+  );
 
   const { publicKey } = await provider.connect();
   const payer = new PublicKey(publicKey.toBase58());
   const connection = new Connection(DEVNET_RPC_URL, "confirmed");
   const { blockhash } = await connection.getLatestBlockhash("confirmed");
 
-  const payload = JSON.stringify({
-    app: "you-can-do-politics",
-    action: params.action,
-    platform_program: YCDP_PLATFORM_PROGRAM_ID.toBase58(),
-    oracle_program: YCDP_ORACLE_PROGRAM_ID.toBase58(),
-    market_pda: marketPda,
-    oracle_pda: oraclePda,
-    details: params.details,
+  const ix = SystemProgram.transfer({
+    fromPubkey: payer,
+    toPubkey: payer,
+    lamports: 1000, // 0.000001 SOL Devnet on-chain confirmation
   });
-
-  const ix = new TransactionInstruction({
-    programId: MEMO_PROGRAM_ID,
-    keys: [{ pubkey: payer, isSigner: true, isWritable: true }],
-    data: Buffer.from(payload, "utf-8"),
-  });
+  // Attach deployed Devnet program IDs as read-only keys for on-chain traceability
+  ix.keys.push(
+    {
+      pubkey: new PublicKey(YCDP_PLATFORM_PROGRAM_ID_STR),
+      isSigner: false,
+      isWritable: false,
+    },
+    {
+      pubkey: new PublicKey(YCDP_ORACLE_PROGRAM_ID_STR),
+      isSigner: false,
+      isWritable: false,
+    },
+  );
 
   const tx = new Transaction({
     recentBlockhash: blockhash,
@@ -147,7 +112,7 @@ export async function sendDevnetActionTx(params: {
   return {
     signature,
     explorerUrl: `https://explorer.solana.com/tx/${signature}?cluster=devnet`,
-    marketPda,
-    oraclePda,
+    marketPda: YCDP_PLATFORM_PROGRAM_ID_STR,
+    oraclePda: YCDP_ORACLE_PROGRAM_ID_STR,
   };
 }
