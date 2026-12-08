@@ -72,7 +72,7 @@ export function LaunchDraftModal({
         style={{
           position: "fixed",
           inset: 0,
-          background: "rgba(0,0,0,0.5)",
+          background: "rgba(10,12,16,0.72)", backdropFilter: "blur(4px)",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
@@ -81,7 +81,7 @@ export function LaunchDraftModal({
       >
         <div
           style={{
-            background: "#ffffff",
+            background: "#22252b", color: "#f3f4f6", border: "1px solid #353a45", boxShadow: "0 20px 50px rgba(0,0,0,0.55)",
             borderRadius: 12,
             padding: 24,
             width: "100%",
@@ -91,22 +91,28 @@ export function LaunchDraftModal({
             gap: 12,
           }}
         >
-          <h2 style={{ margin: 0, fontSize: 18, color: "#065f46" }}>
+          <h2 style={{ margin: 0, fontSize: 18, color: "#34d399" }}>
             Market Launched Successfully
           </h2>
-          <div style={{ background: "#f9fafb", padding: 12, borderRadius: 8, fontSize: 13, display: "flex", flexDirection: "column", gap: 6 }}>
+          <div style={{ background: "#1b1e24", border: "1px solid #2e333d", color: "#e5e7eb", padding: 12, borderRadius: 8, fontSize: 13, display: "flex", flexDirection: "column", gap: 6 }}>
             <div><strong>Market:</strong> {receipt.title}</div>
             <div><strong>Micro-Seed Cost:</strong> ${initialSeedUsdc.toFixed(2)} USDC ({poolVariant})</div>
             <div><strong>Fees:</strong> {creatorFeePct}% Creator Fee ({resolverSplitPct}% to Resolver Pool)</div>
-            <div style={{ display: "flex", justifyContent: "space-between", fontFamily: "monospace", fontSize: 12 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontFamily: "monospace", fontSize: 12 }}>
               <span>Market Address: {receipt.pmAmmPoolAddress.slice(0, 14)}...</span>
-              <button onClick={() => void copyVal("pool", receipt.pmAmmPoolAddress)} style={{ cursor: "pointer" }}>
+              <button
+                onClick={() => void copyVal("pool", receipt.pmAmmPoolAddress)}
+                style={{ padding: "4px 10px", background: "#2a2e36", color: "#e5e7eb", border: "1px solid #3f4554", borderRadius: 6, cursor: "pointer", fontSize: 12 }}
+              >
                 {copiedKey === "pool" ? "Copied!" : "Copy"}
               </button>
             </div>
-            <div style={{ display: "flex", justifyContent: "space-between", fontFamily: "monospace", fontSize: 12 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontFamily: "monospace", fontSize: 12 }}>
               <span>Oracle PDA: {receipt.oracleRequestAddress.slice(0, 14)}...</span>
-              <button onClick={() => void copyVal("oracle", receipt.oracleRequestAddress)} style={{ cursor: "pointer" }}>
+              <button
+                onClick={() => void copyVal("oracle", receipt.oracleRequestAddress)}
+                style={{ padding: "4px 10px", background: "#2a2e36", color: "#e5e7eb", border: "1px solid #3f4554", borderRadius: 6, cursor: "pointer", fontSize: 12 }}
+              >
                 {copiedKey === "oracle" ? "Copied!" : "Copy"}
               </button>
             </div>
@@ -118,8 +124,8 @@ export function LaunchDraftModal({
             }}
             style={{
               padding: "10px 14px",
-              background: "#111827",
-              color: "#ffffff",
+              background: "#10b981",
+              color: "#0b1117",
               border: "none",
               borderRadius: 6,
               fontWeight: 600,
@@ -138,7 +144,7 @@ export function LaunchDraftModal({
       style={{
         position: "fixed",
         inset: 0,
-        background: "rgba(0,0,0,0.5)",
+        background: "rgba(10,12,16,0.72)", backdropFilter: "blur(4px)",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
@@ -147,7 +153,7 @@ export function LaunchDraftModal({
     >
       <div
         style={{
-          background: "#ffffff",
+          background: "#22252b", color: "#f3f4f6", border: "1px solid #353a45", boxShadow: "0 20px 50px rgba(0,0,0,0.55)",
           borderRadius: 12,
           padding: 24,
           width: "100%",
@@ -159,12 +165,23 @@ export function LaunchDraftModal({
       >
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <h2 style={{ margin: 0, fontSize: 18 }}>Review &amp; Launch Draft Market</h2>
-          <button onClick={onClose} style={{ cursor: "pointer" }}>
+          <button
+            onClick={onClose}
+            style={{
+              padding: "6px 12px",
+              background: "#2a2e36",
+              color: "#e5e7eb",
+              border: "1px solid #3f4554",
+              borderRadius: 6,
+              cursor: "pointer",
+              fontSize: 13,
+            }}
+          >
             Close
           </button>
         </div>
 
-        <div style={{ background: "#f9fafb", padding: 12, borderRadius: 8, fontSize: 13 }}>
+        <div style={{ background: "#1b1e24", border: "1px solid #2e333d", color: "#e5e7eb", padding: 12, borderRadius: 8, fontSize: 13 }}>
           <div style={{ fontWeight: 700, marginBottom: 6 }}>{draft.title}</div>
           <div><strong>YES:</strong> {draft.yesCondition}</div>
           <div><strong>NO ({draft.noResolutionType}):</strong> {draft.noCondition}</div>
@@ -180,7 +197,7 @@ export function LaunchDraftModal({
               step={0.5}
               value={initialSeedUsdc}
               onChange={(e) => setInitialSeedUsdc(Number(e.target.value))}
-              style={{ padding: 8, borderRadius: 6, border: "1px solid #d1d5db" }}
+              style={{ padding: 8, borderRadius: 6, border: "1px solid #3f4554", background: "#1b1e24", color: "#f3f4f6" }}
             />
           </label>
           <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
@@ -188,7 +205,7 @@ export function LaunchDraftModal({
             <select
               value={poolVariant}
               onChange={(e) => setPoolVariant(e.target.value as "STATIC" | "DYNAMIC")}
-              style={{ padding: 8, borderRadius: 6, border: "1px solid #d1d5db" }}
+              style={{ padding: 8, borderRadius: 6, border: "1px solid #3f4554", background: "#1b1e24", color: "#f3f4f6" }}
             >
               <option value="STATIC">STATIC (Open-Ended)</option>
               <option value="DYNAMIC">DYNAMIC (Fixed Deadline)</option>
@@ -203,7 +220,7 @@ export function LaunchDraftModal({
               step={0.25}
               value={creatorFeePct}
               onChange={(e) => setCreatorFeePct(Number(e.target.value))}
-              style={{ padding: 8, borderRadius: 6, border: "1px solid #d1d5db" }}
+              style={{ padding: 8, borderRadius: 6, border: "1px solid #3f4554", background: "#1b1e24", color: "#f3f4f6" }}
             />
           </label>
           <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
@@ -215,7 +232,7 @@ export function LaunchDraftModal({
               step={5}
               value={resolverSplitPct}
               onChange={(e) => setResolverSplitPct(Number(e.target.value))}
-              style={{ padding: 8, borderRadius: 6, border: "1px solid #d1d5db" }}
+              style={{ padding: 8, borderRadius: 6, border: "1px solid #3f4554", background: "#1b1e24", color: "#f3f4f6" }}
             />
           </label>
         </div>
@@ -223,8 +240,8 @@ export function LaunchDraftModal({
         {!connectedWallet ? (
           <div
             style={{
-              background: "#fefce8",
-              border: "1px solid #fde047",
+              background: "rgba(245,158,11,0.12)",
+              border: "1px solid rgba(245,158,11,0.45)", color: "#fde68a",
               borderRadius: 8,
               padding: 12,
               display: "flex",
@@ -239,7 +256,17 @@ export function LaunchDraftModal({
                 onClick={() =>
                   onConnect("metamask", "MetaMaskSo1anaDevnet11111111111111111111111")
                 }
-                style={{ flex: 1, padding: "8px 10px", cursor: "pointer" }}
+                style={{
+                  flex: 1,
+                  padding: "9px 12px",
+                  background: "#f59e0b",
+                  color: "#0b1117",
+                  border: "none",
+                  borderRadius: 8,
+                  fontWeight: 700,
+                  fontSize: 13,
+                  cursor: "pointer",
+                }}
               >
                 Connect MetaMask
               </button>
@@ -247,7 +274,17 @@ export function LaunchDraftModal({
                 onClick={() =>
                   onConnect("phantom", "PhantomSo1anaDevnet111111111111111111111111")
                 }
-                style={{ flex: 1, padding: "8px 10px", cursor: "pointer" }}
+                style={{
+                  flex: 1,
+                  padding: "9px 12px",
+                  background: "#6366f1",
+                  color: "#ffffff",
+                  border: "none",
+                  borderRadius: 8,
+                  fontWeight: 700,
+                  fontSize: 13,
+                  cursor: "pointer",
+                }}
               >
                 Connect Phantom
               </button>
@@ -259,8 +296,8 @@ export function LaunchDraftModal({
             onClick={() => void handleLaunch()}
             style={{
               padding: "10px 14px",
-              background: "#111827",
-              color: "#ffffff",
+              background: "#10b981",
+              color: "#0b1117",
               border: "none",
               borderRadius: 6,
               fontWeight: 600,

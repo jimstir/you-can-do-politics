@@ -59,7 +59,7 @@ export function LiquidityModal({
       style={{
         position: "fixed",
         inset: 0,
-        background: "rgba(0,0,0,0.55)",
+        background: "rgba(10,12,16,0.72)", backdropFilter: "blur(4px)",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
@@ -68,7 +68,7 @@ export function LiquidityModal({
     >
       <div
         style={{
-          background: "#ffffff",
+          background: "#22252b", color: "#f3f4f6", border: "1px solid #353a45", boxShadow: "0 20px 50px rgba(0,0,0,0.55)",
           borderRadius: 12,
           padding: 24,
           width: "100%",
@@ -85,11 +85,11 @@ export function LiquidityModal({
           </button>
         </div>
 
-        <div style={{ background: "#f9fafb", padding: 12, borderRadius: 8, fontSize: 13, display: "flex", flexDirection: "column", gap: 4 }}>
+        <div style={{ background: "#1b1e24", border: "1px solid #2e333d", color: "#e5e7eb", padding: 12, borderRadius: 8, fontSize: 13, display: "flex", flexDirection: "column", gap: 4 }}>
           <div style={{ fontWeight: 700 }}>{market.title}</div>
           <div><strong>Pool Liquidity (TVL):</strong> ${currentPoolTvl.toFixed(2)} USDC</div>
           <div><strong>Your LP Position:</strong> ${userLpUsdc.toFixed(2)} USDC</div>
-          <div style={{ color: "#4b5563", marginTop: 4 }}>
+          <div style={{ color: "#9ca3af", marginTop: 4 }}>
             Adding USDC increases the pm-AMM liquidity parameter L, tightening spreads and earning a share of swap fees.
           </div>
         </div>
@@ -102,7 +102,7 @@ export function LiquidityModal({
             step={5}
             value={amountUsdc}
             onChange={(e) => setAmountUsdc(Number(e.target.value))}
-            style={{ padding: 8, borderRadius: 6, border: "1px solid #d1d5db" }}
+            style={{ padding: 8, borderRadius: 6, border: "1px solid #3f4554", background: "#1b1e24", color: "#f3f4f6" }}
           />
         </label>
 
@@ -112,8 +112,8 @@ export function LiquidityModal({
             style={{
               flex: 1,
               padding: "10px 12px",
-              background: "#111827",
-              color: "#ffffff",
+              background: "#10b981",
+              color: "#0b1117",
               border: "none",
               borderRadius: 6,
               fontWeight: 600,
@@ -137,7 +137,7 @@ export function LiquidityModal({
         </div>
 
         {statusMessage && (
-          <div style={{ fontSize: 13, color: "#1f2937", background: "#eef2ff", padding: 10, borderRadius: 6 }}>
+          <div style={{ fontSize: 13, color: "#e0e7ff", background: "rgba(99,102,241,0.16)", border: "1px solid rgba(99,102,241,0.4)", padding: 10, borderRadius: 6 }}>
             {statusMessage}
           </div>
         )}

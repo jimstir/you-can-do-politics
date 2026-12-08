@@ -14,13 +14,10 @@ function shortAddr(addr: string): string {
   return `${addr.slice(0, 6)}...${addr.slice(-4)}`;
 }
 
-/**
- * Lightweight SVG Probability Lean Chart (defaults to clean 50/50 baseline for new markets).
- */
 function ProbabilityChart({ history, currentPct }: { history?: number[]; currentPct: number }) {
   const points = history && history.length >= 2 ? history : [50, currentPct];
   const width = 240;
-  const height = 44;
+  const height = 46;
   const coords = points
     .map((pct, i) => {
       const x = (i / Math.max(1, points.length - 1)) * width;
@@ -29,23 +26,26 @@ function ProbabilityChart({ history, currentPct }: { history?: number[]; current
     })
     .join(" ");
 
-  const strokeColor = currentPct > 50 ? "#10b981" : currentPct < 50 ? "#ef4444" : "#6b7280";
+  const strokeColor = currentPct > 50 ? "#10b981" : currentPct < 50 ? "#f43f5e" : "#9ca3af";
 
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
-      style={{ width: "100%", height: 44, background: "#f9fafb", borderRadius: 6 }}
+      style={{
+        width: "100%",
+        height: 46,
+        background: "#1b1e24",
+        borderRadius: 8,
+        border: "1px solid #2e333d",
+      }}
       aria-label="Probability lean chart"
     >
-      <line x1="0" y1={height / 2} x2={width} y2={height / 2} stroke="#d1d5db" strokeDasharray="4 4" />
+      <line x1="0" y1={height / 2} x2={width} y2={height / 2} stroke="#3f4554" strokeDasharray="4 4" />
       <polyline fill="none" stroke={strokeColor} strokeWidth="2.5" points={coords} />
     </svg>
   );
 }
 
-/**
- * Trader-First & Resolution News-Feed Clickable Market Card (docs/ui-components.md).
- */
 export function MarketCard({
   market,
   isBookmarked,
@@ -69,6 +69,7 @@ export function MarketCard({
 
   return (
     <div
+      className="ycdp-card"
       role="button"
       tabIndex={0}
       onClick={() => onSelect(market)}
@@ -77,18 +78,20 @@ export function MarketCard({
       }}
       style={{
         textAlign: "left",
-        padding: 16,
-        borderRadius: 10,
-        border: "1px solid #e5e7eb",
-        background: "#ffffff",
+        padding: 18,
+        borderRadius: 12,
+        border: "1px solid #353a45",
+        background: "#22252b",
         cursor: "pointer",
         display: "flex",
         flexDirection: "column",
-        gap: 10,
+        gap: 12,
       }}
     >
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "flex-start" }}>
-        <strong style={{ fontSize: 15, color: "#111827", flex: 1 }}>{market.title}</strong>
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "flex-start" }}>
+        <strong style={{ fontSize: 15, lineHeight: 1.4, color: "#f3f4f6", flex: 1 }}>
+          {market.title}
+        </strong>
         <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
           <button
             type="button"
@@ -98,8 +101,8 @@ export function MarketCard({
               background: "transparent",
               border: "none",
               cursor: "pointer",
-              fontSize: 16,
-              color: isBookmarked ? "#f59e0b" : "#9ca3af",
+              fontSize: 17,
+              color: isBookmarked ? "#f59e0b" : "#6b7280",
               padding: 0,
             }}
           >
@@ -109,10 +112,11 @@ export function MarketCard({
             style={{
               fontSize: 11,
               fontWeight: 600,
-              padding: "2px 8px",
+              padding: "3px 9px",
               borderRadius: 999,
-              background: isResolved ? "#dcfce7" : "#f3f4f6",
-              color: isResolved ? "#166534" : "#1f2937",
+              background: isResolved ? "rgba(16,185,129,0.16)" : "#2a2e36",
+              color: isResolved ? "#6ee7b7" : "#d1d5db",
+              border: `1px solid ${isResolved ? "rgba(16,185,129,0.4)" : "#353a45"}`,
             }}
           >
             {isResolved ? `RESOLVED: ${market.finalOutcome ?? "FINAL"}` : market.status}
@@ -121,33 +125,33 @@ export function MarketCard({
       </div>
 
       {market.seenInChatGptAt && (
-        <div style={{ fontSize: 11, color: "#4f46e5", fontWeight: 500 }}>
-          Seen in ChatGPT Politics Portal
+        <div style={{ fontSize: 11, color: "#a5b4fc", fontWeight: 500 }}>
+          ● Seen in ChatGPT Politics Portal
         </div>
       )}
 
       {isResolved ? (
         <div
           style={{
-            background: "#f0fdf4",
-            border: "1px solid #bbf7d0",
+            background: "rgba(16,185,129,0.1)",
+            border: "1px solid rgba(16,185,129,0.3)",
             borderRadius: 8,
-            padding: 10,
+            padding: 12,
             fontSize: 13,
             display: "flex",
             flexDirection: "column",
             gap: 4,
           }}
         >
-          <div style={{ fontWeight: 600, color: "#166534" }}>
+          <div style={{ fontWeight: 600, color: "#6ee7b7" }}>
             Outcome: {market.finalOutcome ?? "YES"}
             {market.resolvedAt ? ` • ${new Date(market.resolvedAt).toLocaleDateString()}` : ""}
           </div>
-          <div style={{ color: "#374151" }}>
+          <div style={{ color: "#e5e7eb" }}>
             {market.resolutionSummary || "Verified primary evidence finalized via Optimistic Oracle."}
           </div>
           {market.resolverWallet && (
-            <div style={{ fontSize: 11, color: "#6b7280", fontFamily: "monospace" }}>
+            <div style={{ fontSize: 11, color: "#9ca3af", fontFamily: "monospace" }}>
               Resolver: {shortAddr(market.resolverWallet)}
             </div>
           )}
@@ -157,13 +161,13 @@ export function MarketCard({
           <ProbabilityChart history={market.probabilityHistory} currentPct={market.yesProbabilityPct} />
           <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
             <div>
-              <span style={{ color: "#10b981", fontWeight: 700 }}>YES {market.yesProbabilityPct}%</span>
-              {" / "}
-              <span style={{ color: "#ef4444", fontWeight: 700 }}>
+              <span style={{ color: "#34d399", fontWeight: 700 }}>YES {market.yesProbabilityPct}%</span>
+              <span style={{ color: "#6b7280" }}> / </span>
+              <span style={{ color: "#fb7185", fontWeight: 700 }}>
                 NO {100 - market.yesProbabilityPct}%
               </span>
             </div>
-            <div style={{ color: "#374151", fontWeight: 600 }}>
+            <div style={{ color: "#d1d5db", fontWeight: 600 }}>
               Vol: ${(market.volumeUsdc ?? 0).toFixed(2)} USDC
             </div>
           </div>
@@ -176,9 +180,9 @@ export function MarketCard({
           justifyContent: "space-between",
           alignItems: "center",
           fontSize: 12,
-          color: "#6b7280",
-          borderTop: "1px solid #f3f4f6",
-          paddingTop: 8,
+          color: "#9ca3af",
+          borderTop: "1px solid #2e333d",
+          paddingTop: 10,
         }}
       >
         <span style={{ fontFamily: "monospace" }}>{shortAddr(market.pmAmmPoolAddress)}</span>
@@ -186,11 +190,12 @@ export function MarketCard({
           type="button"
           onClick={(e) => void handleCopyAddress(e)}
           style={{
-            padding: "2px 8px",
+            padding: "3px 9px",
             fontSize: 11,
-            background: "#f3f4f6",
-            border: "1px solid #d1d5db",
-            borderRadius: 4,
+            background: "#2a2e36",
+            color: "#e5e7eb",
+            border: "1px solid #353a45",
+            borderRadius: 5,
             cursor: "pointer",
           }}
         >

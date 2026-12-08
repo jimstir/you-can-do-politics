@@ -11,6 +11,7 @@ import { ResolverInfoModal } from "./ResolverInfoModal";
 import { LiquidityModal } from "./LiquidityModal";
 import { LaunchDraftModal } from "./LaunchDraftModal";
 import { SettingsModal } from "./SettingsModal";
+import { HistoryFeedView } from "./HistoryFeedView";
 import { WalletBar, type SupportedWallet } from "./WalletBar";
 import type { MarketDraftRecord } from "@/lib/local-store";
 
@@ -75,6 +76,14 @@ export function MarketGrid() {
     }
   }, [refresh]);
 
+  useEffect(() => {
+    const marketId = new URLSearchParams(window.location.search).get("market");
+    if (marketId && markets.length > 0 && !selected) {
+      const match = markets.find((m) => m.platformMarketId === marketId);
+      if (match) setSelected(match);
+    }
+  }, [markets, selected]);
+
   const toggleBookmark = (marketId: string) => {
     setBookmarkedIds((prev) => {
       const next = new Set(prev);
@@ -113,7 +122,7 @@ export function MarketGrid() {
     });
 
   return (
-    <div style={{ minHeight: "100vh", background: "#f9fafb" }}>
+    <div style={{ minHeight: "100vh", background: "#181a1f", color: "#f3f4f6" }}>
       <WalletBar
         connectedWallet={connectedWallet}
         walletProvider={walletProvider}
@@ -128,8 +137,8 @@ export function MarketGrid() {
         onOpenSettings={() => setSettingsOpen(true)}
       />
 
-      <main style={{ maxWidth: 1120, margin: "0 auto", padding: 24 }}>
-        {/* Point 2: Top Header Bar (Title, Count Badge, Search, Refresh, Primary CTA) */}
+      <main style={{ maxWidth: 1160, margin: "0 auto", padding: "28px 24px" }}>
+        {/* Point 2: Top Header Bar (Title, Count Badge, Search, Sort, Refresh, History, Primary CTA) */}
         <header
           style={{
             display: "flex",
@@ -137,31 +146,43 @@ export function MarketGrid() {
             gap: 12,
             justifyContent: "space-between",
             alignItems: "center",
-            marginBottom: 20,
+            marginBottom: 24,
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <h1 style={{ margin: 0, fontSize: 22 }}>Active Political Markets</h1>
+            <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, letterSpacing: "-0.02em" }}>
+              Active Political Markets
+            </h1>
             <span
               style={{
                 fontSize: 12,
                 fontWeight: 600,
                 padding: "3px 10px",
                 borderRadius: 999,
-                background: "#e5e7eb",
+                background: "#2a2e36",
+                color: "#d1d5db",
+                border: "1px solid #353a45",
               }}
             >
               {filtered.length} Active
             </span>
           </div>
 
-          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search title or contract address..."
-              style={{ padding: "8px 12px", borderRadius: 6, border: "1px solid #d1d5db", minWidth: 230 }}
+              style={{
+                padding: "8px 12px",
+                borderRadius: 8,
+                border: "1px solid #353a45",
+                background: "#22252b",
+                color: "#f3f4f6",
+                minWidth: 230,
+                fontSize: 13,
+              }}
             />
             <select
               value={sortBy}
@@ -176,7 +197,14 @@ export function MarketGrid() {
                     | "resolver_pool",
                 )
               }
-              style={{ padding: "8px 10px", borderRadius: 6, border: "1px solid #d1d5db" }}
+              style={{
+                padding: "8px 10px",
+                borderRadius: 8,
+                border: "1px solid #353a45",
+                background: "#22252b",
+                color: "#f3f4f6",
+                fontSize: 13,
+              }}
             >
               <option value="newest">Sort: Newest</option>
               <option value="bookmarked">Sort: Bookmarked First</option>
@@ -185,19 +213,31 @@ export function MarketGrid() {
               <option value="contested">Sort: Most Contested</option>
               <option value="resolver_pool">Sort: Highest Resolver Pool</option>
             </select>
-            <button onClick={() => void refresh()} style={{ padding: "8px 12px", cursor: "pointer" }}>
+            <button
+              onClick={() => void refresh()}
+              style={{
+                padding: "8px 12px",
+                background: "#2a2e36",
+                color: "#e5e7eb",
+                border: "1px solid #353a45",
+                borderRadius: 8,
+                cursor: "pointer",
+                fontSize: 13,
+              }}
+            >
               Refresh
             </button>
             <button
               onClick={() => setHistoryOnly((prev) => !prev)}
               style={{
                 padding: "8px 12px",
-                background: historyOnly ? "#4f46e5" : "#f3f4f6",
-                color: historyOnly ? "#ffffff" : "#111827",
-                border: "1px solid #d1d5db",
-                borderRadius: 6,
+                background: historyOnly ? "#6366f1" : "#2a2e36",
+                color: "#ffffff",
+                border: `1px solid ${historyOnly ? "#818cf8" : "#353a45"}`,
+                borderRadius: 8,
                 cursor: "pointer",
-                fontSize: 14,
+                fontSize: 13,
+                fontWeight: 500,
               }}
             >
               {historyOnly ? "Viewing History Feed" : "View History Feed"}
@@ -206,11 +246,12 @@ export function MarketGrid() {
               href="/api/resolver/open-markets"
               style={{
                 padding: "8px 14px",
-                background: "#111827",
-                color: "#ffffff",
+                background: "#10b981",
+                color: "#0b1117",
                 textDecoration: "none",
-                borderRadius: 6,
-                fontSize: 14,
+                borderRadius: 8,
+                fontSize: 13,
+                fontWeight: 700,
               }}
             >
               + New Market Draft
@@ -218,24 +259,32 @@ export function MarketGrid() {
           </div>
         </header>
 
-        {/* Main Body: Clickable Card Grid Only (Zero Summary Hub Banners) */}
+        {/* Main Body: Split-Pane History Feed OR Clickable Card Grid (Zero Summary Hub Banners) */}
         {loading ? (
-          <div style={{ padding: 32, textAlign: "center", color: "#6b7280" }}>
+          <div style={{ padding: 40, textAlign: "center", color: "#9ca3af" }}>
             Loading live markets...
           </div>
+        ) : historyOnly ? (
+          <HistoryFeedView
+            historyMarkets={markets.filter((m) => Boolean(m.seenInChatGptAt))}
+            bookmarkedMarkets={markets.filter((m) => bookmarkedIds.has(m.platformMarketId))}
+            onBack={() => setHistoryOnly(false)}
+            onOpenTradeModal={setSelected}
+            onOpenResolverInfo={setResolverMarket}
+          />
         ) : filtered.length === 0 ? (
           <div
             style={{
-              padding: 40,
+              padding: 48,
               textAlign: "center",
-              background: "#ffffff",
-              borderRadius: 10,
-              border: "1px dashed #d1d5db",
-              color: "#4b5563",
+              background: "#22252b",
+              borderRadius: 12,
+              border: "1px dashed #353a45",
+              color: "#9ca3af",
             }}
           >
-            <strong>No active markets yet.</strong>
-            <p style={{ marginTop: 6, fontSize: 14 }}>
+            <strong style={{ color: "#f3f4f6", fontSize: 16 }}>No active markets yet.</strong>
+            <p style={{ marginTop: 8, fontSize: 14 }}>
               Start an investigation in the ChatGPT Politics Portal to draft and launch the first layered market.
             </p>
           </div>

@@ -16,9 +16,7 @@ interface MarketActionModalProps {
 }
 
 /**
- * Two-Stage Trading Modal (REQ-UI-05, REQ-UI-06):
- * - Sub Allowance buttons render ONLY for subscribed users (`hasTradeAllowanceSub`).
- * - Resolver evidence & Public JSON live in the dedicated `ResolverInfoModal`.
+ * Two-Stage Trading Modal (REQ-UI-05, REQ-UI-06).
  */
 export function MarketActionModal({
   market,
@@ -39,12 +37,18 @@ export function MarketActionModal({
 
   if (!market) return null;
 
+  const yesPct = Math.max(1, Math.min(99, market.yesProbabilityPct));
+  const noPct = 100 - yesPct;
+  const yesMultiplier = (100 / yesPct).toFixed(2);
+  const noMultiplier = (100 / noPct).toFixed(2);
+
   return (
     <div
       style={{
         position: "fixed",
         inset: 0,
-        background: "rgba(0,0,0,0.45)",
+        background: "rgba(10,12,16,0.72)",
+        backdropFilter: "blur(4px)",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
@@ -53,55 +57,149 @@ export function MarketActionModal({
     >
       <div
         style={{
-          background: "#ffffff",
+          background: "#22252b",
+          color: "#f3f4f6",
+          border: "1px solid #353a45",
+          boxShadow: "0 20px 50px rgba(0,0,0,0.55)",
           borderRadius: 12,
           padding: 24,
           width: "100%",
-          maxWidth: 520,
+          maxWidth: 540,
           display: "flex",
           flexDirection: "column",
           gap: 14,
         }}
       >
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <h2 style={{ margin: 0, fontSize: 18 }}>{market.title}</h2>
-          <button onClick={onClose} style={{ cursor: "pointer" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
+          <h2 style={{ margin: 0, fontSize: 18, lineHeight: 1.35 }}>{market.title}</h2>
+          <button
+            onClick={onClose}
+            style={{
+              padding: "6px 12px",
+              background: "#2a2e36",
+              color: "#d1d5db",
+              border: "1px solid #3f4554",
+              borderRadius: 6,
+              cursor: "pointer",
+              fontSize: 12,
+            }}
+          >
             Close
           </button>
         </div>
 
+        {/* Live Market Metrics Strip */}
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(3, 1fr)",
+            gap: 8,
+            padding: 12,
+            borderRadius: 8,
+            background: "#1b1e24",
+            border: "1px solid #2e333d",
+            fontSize: 12,
+          }}
+        >
+          <div>
+            <div style={{ color: "#9ca3af" }}>Pool Liquidity</div>
+            <div style={{ fontWeight: 700, fontSize: 14, marginTop: 2 }}>
+              ${(market.volumeUsdc ?? 0).toFixed(2)} USDC
+            </div>
+          </div>
+          <div>
+            <div style={{ color: "#9ca3af" }}>Total Volume</div>
+            <div style={{ fontWeight: 700, fontSize: 14, marginTop: 2 }}>
+              ${(market.volumeUsdc ?? 0).toFixed(2)} USDC
+            </div>
+          </div>
+          <div>
+            <div style={{ color: "#9ca3af" }}>Payout Spread</div>
+            <div style={{ fontWeight: 700, fontSize: 13, marginTop: 2 }}>
+              <span style={{ color: "#34d399" }}>YES {yesMultiplier}x</span>
+              {" · "}
+              <span style={{ color: "#fb7185" }}>NO {noMultiplier}x</span>
+            </div>
+          </div>
+        </div>
+
         {/* Qualifying YES & NO Requirements */}
-        <div style={{ padding: 12, borderRadius: 8, background: "#f9fafb", fontSize: 13, display: "flex", flexDirection: "column", gap: 4 }}>
+        <div
+          style={{
+            padding: 12,
+            borderRadius: 8,
+            background: "#1b1e24",
+            border: "1px solid #2e333d",
+            color: "#e5e7eb",
+            fontSize: 13,
+            display: "flex",
+            flexDirection: "column",
+            gap: 4,
+          }}
+        >
           <strong>Requirements:</strong>
-          <div>YES = {market.yesCondition || "Official primary documentation confirms the event occurred."}</div>
-          <div>NO = {market.noCondition || "Official primary documentation confirms the opposing outcome or milestone passed without occurrence."}</div>
+          <div>
+            <span style={{ color: "#34d399", fontWeight: 600 }}>YES =</span>{" "}
+            {market.yesCondition || "Official primary documentation confirms the event occurred."}
+          </div>
+          <div>
+            <span style={{ color: "#fb7185", fontWeight: 600 }}>NO =</span>{" "}
+            {market.noCondition ||
+              "Official primary documentation confirms the opposing outcome or milestone passed without occurrence."}
+          </div>
         </div>
 
         {/* Stage 1: On-Chain Program Owner & Discriminator Pre-Flight */}
-        <div style={{ padding: 10, borderRadius: 8, background: "#f9fafb", fontSize: 12 }}>
-          <strong>Stage 1 Verification:</strong>{" "}
+        <div
+          style={{
+            padding: "8px 12px",
+            borderRadius: 8,
+            background: "rgba(16,185,129,0.1)",
+            border: "1px solid rgba(16,185,129,0.3)",
+            color: "#6ee7b7",
+            fontSize: 12,
+          }}
+        >
           {stageOne === null
-            ? "Verifying program owner & 8-byte discriminator..."
+            ? "Verifying on-chain Solana market account..."
             : stageOne.verified
-              ? `Verified (${stageOne.programOwner.slice(0, 8)}..., disc: 0x${stageOne.discriminatorHex})`
+              ? `✓ Verified On-Chain Market (${stageOne.programOwner.slice(0, 8)}... · 0x${stageOne.discriminatorHex})`
               : `Blocked: ${stageOne.reason}`}
         </div>
 
         {/* Stage 2: Constrained Trading Execution */}
         {stageOne?.verified && (
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
               <button
                 onClick={() => setStatusMessage("Direct USDC YES swap ready for wallet signature.")}
-                style={{ padding: "10px 12px", cursor: "pointer" }}
+                style={{
+                  padding: "12px 14px",
+                  background: "rgba(16,185,129,0.18)",
+                  color: "#6ee7b7",
+                  border: "1px solid #10b981",
+                  borderRadius: 8,
+                  fontWeight: 700,
+                  fontSize: 14,
+                  cursor: "pointer",
+                }}
               >
-                Buy YES (Direct USDC)
+                Buy YES · {yesPct}¢ ({yesMultiplier}x)
               </button>
               <button
                 onClick={() => setStatusMessage("Direct USDC NO swap ready for wallet signature.")}
-                style={{ padding: "10px 12px", cursor: "pointer" }}
+                style={{
+                  padding: "12px 14px",
+                  background: "rgba(244,63,94,0.18)",
+                  color: "#fda4af",
+                  border: "1px solid #f43f5e",
+                  borderRadius: 8,
+                  fontWeight: 700,
+                  fontSize: 14,
+                  cursor: "pointer",
+                }}
               >
-                Buy NO (Direct USDC)
+                Buy NO · {noPct}¢ ({noMultiplier}x)
               </button>
 
               {hasTradeAllowanceSub && (
@@ -112,7 +210,16 @@ export function MarketActionModal({
                         "Subscriber Allowance YES trade ready (0 SOL / 0 USDC user wallet, Coinbase CDP co-signed).",
                       )
                     }
-                    style={{ padding: "10px 12px", cursor: "pointer" }}
+                    style={{
+                      padding: "10px 12px",
+                      background: "rgba(16,185,129,0.12)",
+                      color: "#a7f3d0",
+                      border: "1px dashed #10b981",
+                      borderRadius: 8,
+                      fontWeight: 600,
+                      fontSize: 13,
+                      cursor: "pointer",
+                    }}
                   >
                     Predict YES (Sub Allowance)
                   </button>
@@ -122,7 +229,16 @@ export function MarketActionModal({
                         "Subscriber Allowance NO trade ready (0 SOL / 0 USDC user wallet, Coinbase CDP co-signed).",
                       )
                     }
-                    style={{ padding: "10px 12px", cursor: "pointer" }}
+                    style={{
+                      padding: "10px 12px",
+                      background: "rgba(244,63,94,0.12)",
+                      color: "#fecdd3",
+                      border: "1px dashed #f43f5e",
+                      borderRadius: 8,
+                      fontWeight: 600,
+                      fontSize: 13,
+                      cursor: "pointer",
+                    }}
                   >
                     Predict NO (Sub Allowance)
                   </button>
@@ -133,7 +249,17 @@ export function MarketActionModal({
             <div style={{ display: "flex", gap: 8 }}>
               <button
                 onClick={() => setStatusMessage("Swap YES ↔ NO / Sell back to USDC prepared on pm-AMM.")}
-                style={{ flex: 1, padding: "8px 12px", cursor: "pointer" }}
+                style={{
+                  flex: 1,
+                  padding: "9px 12px",
+                  background: "#2a2e36",
+                  color: "#f3f4f6",
+                  border: "1px solid #3f4554",
+                  borderRadius: 8,
+                  fontSize: 13,
+                  fontWeight: 500,
+                  cursor: "pointer",
+                }}
               >
                 Swap / Sell Shares
               </button>
@@ -142,19 +268,36 @@ export function MarketActionModal({
                 onClick={() => setStatusMessage("Redeeming winning USDC rewards to your account.")}
                 style={{
                   flex: 1,
-                  padding: "8px 12px",
-                  cursor: market.status === "RESOLVED" || market.status === "SETTLED" ? "pointer" : "not-allowed",
-                  opacity: market.status === "RESOLVED" || market.status === "SETTLED" ? 1 : 0.55,
+                  padding: "9px 12px",
+                  background: "#2a2e36",
+                  color: "#f3f4f6",
+                  border: "1px solid #3f4554",
+                  borderRadius: 8,
+                  fontSize: 13,
+                  fontWeight: 500,
+                  cursor:
+                    market.status === "RESOLVED" || market.status === "SETTLED"
+                      ? "pointer"
+                      : "not-allowed",
+                  opacity: market.status === "RESOLVED" || market.status === "SETTLED" ? 1 : 0.45,
                 }}
               >
                 Redeem Rewards
               </button>
             </div>
 
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingTop: 4 }}>
               <button
                 onClick={() => void navigator.clipboard.writeText(market.pmAmmPoolAddress)}
-                style={{ padding: "6px 10px", fontSize: 12, cursor: "pointer" }}
+                style={{
+                  padding: "7px 11px",
+                  fontSize: 12,
+                  background: "#1b1e24",
+                  color: "#d1d5db",
+                  border: "1px solid #353a45",
+                  borderRadius: 6,
+                  cursor: "pointer",
+                }}
               >
                 Copy Market Address
               </button>
@@ -163,11 +306,13 @@ export function MarketActionModal({
                   onClick={() => onOpenLiquidity(market)}
                   style={{
                     padding: "8px 14px",
-                    background: "#f3f4f6",
-                    border: "1px solid #d1d5db",
-                    borderRadius: 6,
+                    background: "#2a2e36",
+                    color: "#f3f4f6",
+                    border: "1px solid #3f4554",
+                    borderRadius: 8,
                     cursor: "pointer",
                     fontWeight: 500,
+                    fontSize: 13,
                   }}
                 >
                   Liquidity (LP)
@@ -176,11 +321,13 @@ export function MarketActionModal({
                   onClick={() => onOpenResolverInfo(market)}
                   style={{
                     padding: "8px 14px",
-                    background: "#f3f4f6",
-                    border: "1px solid #d1d5db",
-                    borderRadius: 6,
+                    background: "#2a2e36",
+                    color: "#f3f4f6",
+                    border: "1px solid #3f4554",
+                    borderRadius: 8,
                     cursor: "pointer",
                     fontWeight: 500,
+                    fontSize: 13,
                   }}
                 >
                   Resolver Info
@@ -191,7 +338,16 @@ export function MarketActionModal({
         )}
 
         {statusMessage && (
-          <div style={{ fontSize: 13, color: "#1f2937", background: "#eef2ff", padding: 10, borderRadius: 6 }}>
+          <div
+            style={{
+              fontSize: 13,
+              color: "#e0e7ff",
+              background: "rgba(99,102,241,0.16)",
+              border: "1px solid rgba(99,102,241,0.4)",
+              padding: 10,
+              borderRadius: 8,
+            }}
+          >
             {statusMessage}
           </div>
         )}

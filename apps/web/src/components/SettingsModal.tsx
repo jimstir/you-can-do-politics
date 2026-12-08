@@ -32,7 +32,7 @@ export function SettingsModal({
       style={{
         position: "fixed",
         inset: 0,
-        background: "rgba(0,0,0,0.5)",
+        background: "rgba(10,12,16,0.72)", backdropFilter: "blur(4px)",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
@@ -41,7 +41,7 @@ export function SettingsModal({
     >
       <div
         style={{
-          background: "#ffffff",
+          background: "#22252b", color: "#f3f4f6", border: "1px solid #353a45", boxShadow: "0 20px 50px rgba(0,0,0,0.55)",
           borderRadius: 12,
           padding: 24,
           width: "100%",
@@ -58,7 +58,7 @@ export function SettingsModal({
           </button>
         </div>
 
-        <div style={{ background: "#f9fafb", padding: 12, borderRadius: 8, fontSize: 13, display: "flex", flexDirection: "column", gap: 6 }}>
+        <div style={{ background: "#1b1e24", border: "1px solid #2e333d", color: "#e5e7eb", padding: 12, borderRadius: 8, fontSize: 13, display: "flex", flexDirection: "column", gap: 6 }}>
           <div>
             <strong>Subscription Status:</strong>{" "}
             {hasTradeAllowanceSub ? "Active (USDC Smart-Contract Managed)" : "Not Subscribed (Direct Wallet Mode)"}
@@ -84,7 +84,7 @@ export function SettingsModal({
             <select
               value={creationTierUsdc}
               onChange={(e) => setCreationTierUsdc(Number(e.target.value))}
-              style={{ padding: 8, borderRadius: 6, border: "1px solid #d1d5db" }}
+              style={{ padding: 8, borderRadius: 6, border: "1px solid #3f4554", background: "#1b1e24", color: "#f3f4f6" }}
             >
               <option value={5}>$5 USDC</option>
               <option value={10}>$10 USDC</option>
@@ -96,7 +96,7 @@ export function SettingsModal({
             <select
               value={tradeTierUsdc}
               onChange={(e) => setTradeTierUsdc(Number(e.target.value))}
-              style={{ padding: 8, borderRadius: 6, border: "1px solid #d1d5db" }}
+              style={{ padding: 8, borderRadius: 6, border: "1px solid #3f4554", background: "#1b1e24", color: "#f3f4f6" }}
             >
               <option value={0}>None (Direct Wallet Only)</option>
               <option value={10}>$10 USDC ($1/trade cap)</option>
@@ -111,7 +111,7 @@ export function SettingsModal({
             type="text"
             value={region}
             onChange={(e) => setRegion(e.target.value)}
-            style={{ padding: 8, borderRadius: 6, border: "1px solid #d1d5db" }}
+            style={{ padding: 8, borderRadius: 6, border: "1px solid #3f4554", background: "#1b1e24", color: "#f3f4f6" }}
           />
         </label>
 
@@ -128,8 +128,8 @@ export function SettingsModal({
           onClick={() => onToggleSubscription(!hasTradeAllowanceSub)}
           style={{
             padding: "10px 14px",
-            background: "#111827",
-            color: "#ffffff",
+            background: "#10b981",
+            color: "#0b1117",
             border: "none",
             borderRadius: 6,
             cursor: "pointer",

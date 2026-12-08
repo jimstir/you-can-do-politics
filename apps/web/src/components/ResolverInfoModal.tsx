@@ -62,7 +62,7 @@ export function ResolverInfoModal({
       style={{
         position: "fixed",
         inset: 0,
-        background: "rgba(0,0,0,0.55)",
+        background: "rgba(10,12,16,0.72)", backdropFilter: "blur(4px)",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
@@ -71,7 +71,7 @@ export function ResolverInfoModal({
     >
       <div
         style={{
-          background: "#ffffff",
+          background: "#22252b", color: "#f3f4f6", border: "1px solid #353a45", boxShadow: "0 20px 50px rgba(0,0,0,0.55)",
           borderRadius: 12,
           padding: 24,
           width: "100%",
@@ -88,7 +88,7 @@ export function ResolverInfoModal({
           </button>
         </div>
 
-        <div style={{ background: "#f9fafb", padding: 12, borderRadius: 8, fontSize: 13, display: "flex", flexDirection: "column", gap: 6 }}>
+        <div style={{ background: "#1b1e24", border: "1px solid #2e333d", color: "#e5e7eb", padding: 12, borderRadius: 8, fontSize: 13, display: "flex", flexDirection: "column", gap: 6 }}>
           <div style={{ fontWeight: 700 }}>{market.title}</div>
           <strong>Requirements:</strong>
           <div>YES = {market.yesCondition || "Official primary documentation confirms the event occurred."}</div>
@@ -98,7 +98,7 @@ export function ResolverInfoModal({
           <div style={{ fontFamily: "monospace", fontSize: 11, wordBreak: "break-all", marginTop: 2 }}>
             <strong>criteria_hash (SHA-256):</strong> {market.criteriaHashHex}
           </div>
-          <div style={{ marginTop: 4, color: "#4b5563" }}>
+          <div style={{ marginTop: 4, color: "#9ca3af" }}>
             Pin primary evidence to IPFS and submit your CID below (or programmatically via{" "}
             <code>POST /api/resolver/prepare-proposal</code>).
           </div>
@@ -108,7 +108,7 @@ export function ResolverInfoModal({
           <select
             value={proposedOutcome}
             onChange={(e) => setProposedOutcome(e.target.value as "YES" | "NO" | "INVALID")}
-            style={{ padding: "8px 10px", border: "1px solid #d1d5db", borderRadius: 6 }}
+            style={{ padding: "8px 10px", border: "1px solid #3f4554", background: "#1b1e24", color: "#f3f4f6", borderRadius: 6 }}
           >
             <option value="YES">YES</option>
             <option value="NO">NO</option>
@@ -119,7 +119,7 @@ export function ResolverInfoModal({
             value={ipfsCid}
             onChange={(e) => setIpfsCid(e.target.value)}
             placeholder="Resolver IPFS CID (bafy... or Qm...)"
-            style={{ flex: 1, padding: "8px 10px", border: "1px solid #d1d5db", borderRadius: 6 }}
+            style={{ flex: 1, padding: "8px 10px", border: "1px solid #3f4554", background: "#1b1e24", color: "#f3f4f6", borderRadius: 6 }}
           />
           <button onClick={handlePrepareProposal} style={{ padding: "8px 12px", cursor: "pointer" }}>
             Propose Outcome
@@ -130,13 +130,13 @@ export function ResolverInfoModal({
           <button onClick={handleCopyPublicJson} style={{ padding: "6px 12px", cursor: "pointer" }}>
             {copiedJson ? "Copied Public JSON" : "Copy Public JSON"}
           </button>
-          <span style={{ fontSize: 12, color: "#6b7280" }}>
+          <span style={{ fontSize: 12, color: "#9ca3af" }}>
             Verify SHA-256 against Solana criteria_hash
           </span>
         </div>
 
         {statusMessage && (
-          <div style={{ fontSize: 13, color: "#1f2937", background: "#eef2ff", padding: 10, borderRadius: 6 }}>
+          <div style={{ fontSize: 13, color: "#e0e7ff", background: "rgba(99,102,241,0.16)", border: "1px solid rgba(99,102,241,0.4)", padding: 10, borderRadius: 6 }}>
             {statusMessage}
           </div>
         )}

@@ -42,6 +42,72 @@ export function listLiveMarkets(): MarketEntity[] {
   return getStore().markets;
 }
 
+export function markMarketsSeenInChatGpt(marketIds?: string[]): void {
+  const now = new Date().toISOString();
+  const store = getStore();
+  for (const m of store.markets) {
+    if (!marketIds || marketIds.includes(m.platformMarketId)) {
+      if (!m.seenInChatGptAt) {
+        m.seenInChatGptAt = now;
+      }
+    }
+  }
+}
+
+export function recordSuggestedMarketInHistory(params: {
+  id: string;
+  title: string;
+  yesCondition?: string;
+  noCondition?: string;
+  summary?: string;
+}): MarketEntity {
+  const store = getStore();
+  const existing = store.markets.find(
+    (m) => m.title.toLowerCase() === params.title.toLowerCase(),
+  );
+  if (existing) {
+    if (!existing.seenInChatGptAt) {
+      existing.seenInChatGptAt = new Date().toISOString();
+    }
+    return existing;
+  }
+
+  const now = new Date().toISOString();
+  const entity: MarketEntity = {
+    platformMarketId: params.id,
+    title: params.title,
+    yesCondition:
+      params.yesCondition ??
+      "Official primary source confirms the event occurred.",
+    noCondition:
+      params.noCondition ??
+      "Official primary source confirms opposing outcome or milestone expiry.",
+    noResolutionType: "MILESTONE",
+    expectedEvidencePath:
+      params.summary ??
+      "Suggested in ChatGPT Politics Portal — click Create Market to launch on-chain.",
+    status: "DRAFT",
+    yesProbabilityPct: 50,
+    probabilityHistory: [50, 50],
+    volumeUsdc: 0,
+    resolverPoolUsdc: 0,
+    creatorWallet: "ChatGPT Suggestion",
+    resolverWallet: null,
+    pmAmmPoolAddress: "Not launched yet",
+    oracleRequestAddress: "Not launched yet",
+    criteriaHashHex: "pending-launch",
+    proposalCid: null,
+    finalOutcome: null,
+    resolvedAt: null,
+    resolutionSummary: params.summary ?? null,
+    seenInChatGptAt: now,
+    createdAt: now,
+  };
+
+  store.markets.unshift(entity);
+  return entity;
+}
+
 export function launchDraftToMarket(params: {
   draftId: string;
   creatorWallet: string;
